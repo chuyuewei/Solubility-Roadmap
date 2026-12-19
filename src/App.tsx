@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { ReactFlowProvider } from "@xyflow/react";
 
@@ -18,107 +18,213 @@ import { Inspector } from "@/components/inspector/Inspector";
 
 import { TooltipProvider } from "@/components/ui/tooltip";
 
-import { useFullscreen } from "@/hooks/useFullscreen";
-
 import { usePreference } from "@/hooks/usePreference";
 
-import { stages } from "@/data/roadmap";
+import { useFullscreen } from "@/hooks/useFullscreen";
 
-import { milestones } from "@/data/milestones";
+import { useInspectorNavigation } from "@/hooks/useInspectorNavigation";
 
-import { rootItem } from "@/lib/layout";
+import { useRecentNodes } from "@/hooks/useRecentNodes";
+
+import { projectConfig } from "@/config/project";
+
+import {
+  getAllExpandableIds,
+  getAncestorIds,
+  getRoadmapItem,
+  getSectionId,
+  getVisibleItems,
+  rootItem,
+} from "@/lib/roadmap-index";
+
+import {
+  createEmptyFilters,
+  filterRoadmap,
+  type RoadmapFilters,
+} from "@/lib/roadmap-filters";
 
 import type { RoadmapItem } from "@/types/roadmap";
 
 import "@/styles/workspace.css";
+import "@/styles/canvas.css";
+import "@/styles/search.css";
 
-const allItems: RoadmapItem[] = [
-  rootItem,
+interface FocusRequest {
+  id: string;
 
-  ...stages.flatMap((stage) => [stage, ...(stage.children ?? [])]),
-
-  ...milestones,
-];
-
-function isTypingTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) {
-    return false;
-  }
-
-  return (
-    target.tagName === "INPUT" ||
-    target.tagName === "TEXTAREA" ||
-    target.tagName === "SELECT" ||
-    target.isContentEditable
-  );
+  key: number;
 }
 
 export default function App() {
-  // ------------------------------------------------------------
-  // Workspace state
-  // ------------------------------------------------------------
-
   const [mobile, setMobile] = useState(() => window.innerWidth <= 900);
 
-  const [desktopSidebar, setDesktopSidebar] = usePreference(
+  const [desktopSidebar, setDesktopSidebar] = usePreference<boolean>(
     "desktop-sidebar",
+
     true,
   );
 
   const [mobileSidebar, setMobileSidebar] = useState(false);
 
-  const sidebarOpen = mobile ? mobileSidebar : desktopSidebar;
+  const [minimap, setMinimap] = usePreference<boolean>(
+    "show-minimap",
 
-  const [minimap, setMinimap] = usePreference("show-minimap", true);
+    projectConfig.roadmap.showMinimap,
+  );
+
+  const [grid, setGrid] = usePreference<boolean>(
+    "show-grid",
+
+    projectConfig.roadmap.showGrid,
+  );
+
+  const [dependencies, setDependencies] = usePreference<boolean>(
+    "show-dependencies",
+
+    true,
+  );
 
   const [selected, setSelected] = useState<RoadmapItem | null>(null);
 
-  const [active, setActive] = useState("ROOT");
+  const [active, setActive] = useState(rootItem.id);
 
   const [searchOpen, setSearchOpen] = useState(false);
 
   const [helpOpen, setHelpOpen] = useState(false);
 
-  const [focus, setFocus] = useState({
-    id: "ROOT",
-    key: 0,
-  });
+  const [filtersOpen, setFiltersOpen] = useState(false);
+
+  const [filters, setFilters] = useState<RoadmapFilters>(createEmptyFilters);
+
+  const filterResult = useMemo(
+    () => filterRoadmap(filters),
+
+    [filters],
+  );
+
+  const [stagesOnly, setStagesOnly] = useState(false);
 
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
 
+  const previousExpanded = useRef<Set<string> | null>(null);
+
+  const [focus, setFocus] = useState<FocusRequest>({
+    id: rootItem.id,
+
+    key: 0,
+  });
+
+  const {
+    recentItems,
+
+    rememberNode,
+
+    clearRecent,
+  } = useRecentNodes();
+
   const {
     supported: fullscreenSupported,
+
     isFullscreen,
+
     toggleFullscreen,
   } = useFullscreen();
 
-  // ------------------------------------------------------------
-  // Responsive layout
-  // ------------------------------------------------------------
+  const sidebarOpen = mobile ? mobileSidebar : desktopSidebar;
 
   useEffect(() => {
     const media = window.matchMedia("(max-width: 900px)");
 
-    function updateLayout() {
-      setMobile(media.matches);
+    function handleChange(event: MediaQueryListEvent) {
+      setMobile(event.matches);
 
-      if (!media.matches) {
-        setMobileSidebar(false);
-      }
+      setMobileSidebar(false);
     }
 
-    updateLayout();
+    media.addEventListener(
+      "change",
 
-    media.addEventListener("change", updateLayout);
+      handleChange,
+    );
 
     return () => {
-      media.removeEventListener("change", updateLayout);
+      media.removeEventListener(
+        "change",
+
+        handleChange,
+      );
     };
   }, []);
 
-  // ------------------------------------------------------------
-  // Navigation
-  // ------------------------------------------------------------
+  useEffect(() => {
+    if (selected) {
+      rememberNode(selected.id);
+    }
+  }, [selected, rememberNode]);
+
+  const requestFocus = useCallback((id: string) => {
+    setFocus((previous) => ({
+      id,
+
+      key: previous.key + 1,
+    }));
+  }, []);
+
+  const revealNode = useCallback(
+    (item: RoadmapItem) => {
+      const ancestors = getAncestorIds(item.id);
+
+      const outsideFilter =
+        filterResult.active && !filterResult.visibleIds.has(item.id);
+
+      const restored = previousExpanded.current;
+
+      if (outsideFilter) {
+        setFilters(createEmptyFilters());
+
+        previousExpanded.current = null;
+      }
+
+      setStagesOnly(false);
+
+      setExpanded((previous) => {
+        const next = new Set(outsideFilter && restored ? restored : previous);
+
+        for (const id of ancestors) {
+          next.add(id);
+        }
+
+        return next;
+      });
+
+      setActive(item.id);
+
+      setSelected(item);
+
+      setMobileSidebar(false);
+
+      setSearchOpen(false);
+
+      requestFocus(item.id);
+    },
+    [filterResult, requestFocus],
+  );
+
+  const {
+    navigate: navigateToNode,
+
+    record: recordNode,
+
+    clear: clearNavigation,
+
+    goBack,
+
+    goForward,
+
+    canGoBack,
+
+    canGoForward,
+  } = useInspectorNavigation(revealNode);
 
   const toggleSidebar = useCallback(() => {
     if (mobile) {
@@ -130,97 +236,284 @@ export default function App() {
     setDesktopSidebar((previous) => !previous);
   }, [mobile, setDesktopSidebar]);
 
-  const toggleNode = useCallback((id: string) => {
-    setExpanded((previous) => {
-      const next = new Set(previous);
+  const inspectNode = useCallback(
+    (item: RoadmapItem) => {
+      setActive(item.id);
 
-      if (next.has(id)) {
-        next.delete(id);
-      } else {
-        next.add(id);
-      }
+      setSelected(item);
 
-      return next;
-    });
-  }, []);
+      setMobileSidebar(false);
 
-  const inspectNode = useCallback((item: RoadmapItem) => {
-    setSelected(item);
+      recordNode(item);
+    },
+    [recordNode],
+  );
 
-    setActive(item.id);
+  const closeInspector = useCallback(() => {
+    setSelected(null);
 
-    setMobileSidebar(false);
-  }, []);
-
-  const navigateToNode = useCallback((item: RoadmapItem) => {
-    const parent = stages.find((stage) =>
-      stage.children?.some((child) => child.id === item.id),
-    );
-
-    if (parent) {
-      setExpanded((previous) => {
-        const next = new Set(previous);
-
-        next.add(parent.id);
-
-        return next;
-      });
-    }
-
-    setActive(item.id);
-
-    setSelected(item);
-
-    setMobileSidebar(false);
-
-    setFocus((previous) => ({
-      id: item.id,
-      key: previous.key + 1,
-    }));
-  }, []);
+    clearNavigation();
+  }, [clearNavigation]);
 
   const goToOverview = useCallback(() => {
     setSelected(null);
 
-    setActive("ROOT");
+    setActive(rootItem.id);
 
     setMobileSidebar(false);
 
-    setFocus((previous) => ({
-      id: "ROOT",
-      key: previous.key + 1,
-    }));
-  }, []);
+    clearNavigation();
+
+    requestFocus(rootItem.id);
+  }, [clearNavigation, requestFocus]);
+
+  const applyFilters = useCallback(
+    (nextFilters: RoadmapFilters) => {
+      const nextResult = filterRoadmap(nextFilters);
+
+      if (nextResult.active && !filterResult.active) {
+        previousExpanded.current = new Set(expanded);
+      }
+
+      if (nextResult.active) {
+        setExpanded(new Set(nextResult.expandedIds));
+      } else {
+        const restored = previousExpanded.current;
+
+        if (restored) {
+          setExpanded(new Set(restored));
+        }
+
+        previousExpanded.current = null;
+      }
+
+      setFilters(nextFilters);
+
+      setStagesOnly(false);
+
+      setSelected(null);
+
+      setActive(rootItem.id);
+
+      setFiltersOpen(false);
+
+      clearNavigation();
+
+      requestFocus(
+        nextResult.active && nextResult.count > 0 ? "__FIT__" : rootItem.id,
+      );
+    },
+    [expanded, filterResult.active, clearNavigation, requestFocus],
+  );
+
+  const selectVisibleParent = useCallback(
+    (item: RoadmapItem) => {
+      setActive(item.id);
+
+      if (selected) {
+        setSelected(item);
+
+        recordNode(item);
+      }
+    },
+    [selected, recordNode],
+  );
+
+  const toggleNode = useCallback(
+    (id: string) => {
+      if (filterResult.active && !filterResult.expandedIds.has(id)) {
+        return;
+      }
+
+      if (
+        !stagesOnly &&
+        expanded.has(id) &&
+        getAncestorIds(active).includes(id)
+      ) {
+        const parent = getRoadmapItem(id);
+
+        if (parent) {
+          selectVisibleParent(parent);
+        }
+      }
+
+      setStagesOnly(false);
+
+      setExpanded((previous) => {
+        const next = new Set(previous);
+
+        if (next.has(id) && !stagesOnly) {
+          next.delete(id);
+        } else {
+          next.add(id);
+        }
+
+        return next;
+      });
+    },
+    [active, expanded, stagesOnly, filterResult, selectVisibleParent],
+  );
+
+  const expandAll = useCallback(() => {
+    setStagesOnly(false);
+
+    setExpanded(
+      filterResult.active
+        ? new Set(filterResult.expandedIds)
+        : getAllExpandableIds(),
+    );
+  }, [filterResult]);
+
+  const collapseAll = useCallback(() => {
+    setStagesOnly(false);
+
+    setExpanded(new Set());
+
+    const section = getRoadmapItem(getSectionId(active));
+
+    if (section) {
+      selectVisibleParent(section);
+
+      requestFocus(section.id);
+    }
+  }, [active, selectVisibleParent, requestFocus]);
+
+  const toggleStagesOnly = useCallback(() => {
+    if (stagesOnly) {
+      setStagesOnly(false);
+
+      return;
+    }
+
+    if (filterResult.active) {
+      setFilters(createEmptyFilters());
+
+      if (previousExpanded.current) {
+        setExpanded(new Set(previousExpanded.current));
+      }
+
+      previousExpanded.current = null;
+    }
+
+    setStagesOnly(true);
+
+    const section = getRoadmapItem(getSectionId(active));
+
+    if (section?.type === "stage") {
+      selectVisibleParent(section);
+
+      requestFocus(section.id);
+
+      return;
+    }
+
+    setSelected(null);
+
+    setActive(rootItem.id);
+
+    clearNavigation();
+
+    requestFocus(rootItem.id);
+  }, [
+    active,
+
+    filterResult.active,
+
+    stagesOnly,
+
+    selectVisibleParent,
+
+    clearNavigation,
+
+    requestFocus,
+  ]);
+
+  const focusCurrentStage = useCallback(() => {
+    const stage = getRoadmapItem(projectConfig.currentStageId);
+
+    if (!stage) {
+      goToOverview();
+
+      return;
+    }
+
+    if (filterResult.active && !filterResult.visibleIds.has(stage.id)) {
+      setFilters(createEmptyFilters());
+
+      setExpanded(new Set(previousExpanded.current ?? []));
+
+      previousExpanded.current = null;
+    }
+
+    setSelected(null);
+
+    setMobileSidebar(false);
+
+    setActive(stage.id);
+
+    setStagesOnly(false);
+
+    clearNavigation();
+
+    requestFocus(stage.id);
+  }, [filterResult, clearNavigation, goToOverview, requestFocus]);
 
   const openSearch = useCallback(() => {
+    setMobileSidebar(false);
+
     setHelpOpen(false);
 
-    setMobileSidebar(false);
+    setFiltersOpen(false);
 
     setSearchOpen(true);
   }, []);
 
   const openHelp = useCallback(() => {
+    setMobileSidebar(false);
+
     setSearchOpen(false);
 
-    setMobileSidebar(false);
+    setFiltersOpen(false);
 
     setHelpOpen(true);
   }, []);
 
-  // ------------------------------------------------------------
-  // Keyboard shortcuts
-  // ------------------------------------------------------------
+  const toggleGrid = useCallback(() => {
+    setGrid((previous) => !previous);
+  }, [setGrid]);
+
+  const toggleMinimap = useCallback(() => {
+    setMinimap((previous) => !previous);
+  }, [setMinimap]);
+
+  const toggleDependencies = useCallback(() => {
+    setDependencies((previous) => !previous);
+  }, [setDependencies]);
+
+  const visibleCount = useMemo(() => {
+    const visible = getVisibleItems(
+      expanded,
+
+      stagesOnly,
+    );
+
+    if (!filterResult.active) {
+      return visible.length;
+    }
+
+    return visible.filter((item) => filterResult.visibleIds.has(item.id))
+      .length;
+  }, [expanded, stagesOnly, filterResult]);
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
-      const modifier = event.ctrlKey || event.metaKey;
+      if (event.repeat || event.isComposing) {
+        return;
+      }
 
       const key = event.key.toLowerCase();
 
-      if (event.repeat) {
-        return;
-      }
+      const modifier = event.ctrlKey || event.metaKey;
 
       if (modifier && key === "k") {
         event.preventDefault();
@@ -230,11 +523,19 @@ export default function App() {
         return;
       }
 
-      if (searchOpen || helpOpen) {
+      if (searchOpen || helpOpen || filtersOpen) {
         return;
       }
 
-      if (isTypingTarget(event.target)) {
+      const target = event.target as HTMLElement | null;
+
+      const isInput =
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement ||
+        target?.isContentEditable;
+
+      if (isInput) {
         return;
       }
 
@@ -246,7 +547,7 @@ export default function App() {
         return;
       }
 
-      if (key === "f" && !modifier && !event.altKey && fullscreenSupported) {
+      if (!modifier && !event.altKey && key === "f" && fullscreenSupported) {
         event.preventDefault();
 
         void toggleFullscreen();
@@ -254,7 +555,7 @@ export default function App() {
         return;
       }
 
-      if (event.key === "?" && !modifier) {
+      if (!modifier && event.key === "?") {
         event.preventDefault();
 
         openHelp();
@@ -269,45 +570,48 @@ export default function App() {
           return;
         }
 
-        setSelected(null);
+        if (selected) {
+          closeInspector();
+        }
       }
     }
 
-    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener(
+      "keydown",
+
+      handleKeyDown,
+    );
 
     return () => {
-      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener(
+        "keydown",
+
+        handleKeyDown,
+      );
     };
   }, [
     searchOpen,
+
     helpOpen,
-    mobileSidebar,
+
+    filtersOpen,
+
     fullscreenSupported,
+
     toggleFullscreen,
+
     toggleSidebar,
+
     openSearch,
+
     openHelp,
+
+    mobileSidebar,
+
+    selected,
+
+    closeInspector,
   ]);
-
-  // ------------------------------------------------------------
-  // Visible node statistics
-  // ------------------------------------------------------------
-
-  const visibleNodes = useMemo(() => {
-    let count = 1 + stages.length + milestones.length;
-
-    for (const stage of stages) {
-      if (expanded.has(stage.id)) {
-        count += stage.children?.length ?? 0;
-      }
-    }
-
-    return count;
-  }, [expanded]);
-
-  // ------------------------------------------------------------
-  // Application
-  // ------------------------------------------------------------
 
   return (
     <TooltipProvider>
@@ -319,33 +623,29 @@ export default function App() {
             fullscreenSupported={fullscreenSupported}
             onToggleSidebar={toggleSidebar}
             onSearch={openSearch}
-            onFullscreen={() => {
-              void toggleFullscreen();
-            }}
+            onFullscreen={toggleFullscreen}
             onHelp={openHelp}
             onOverview={goToOverview}
           />
 
           <main className="workspace">
-            {sidebarOpen && (
-              <>
-                {mobile && (
-                  <button
-                    type="button"
-                    className="mobile-backdrop"
-                    aria-label="Close navigation"
-                    onClick={() => {
-                      setMobileSidebar(false);
-                    }}
-                  />
-                )}
+            {mobile && mobileSidebar && (
+              <button
+                type="button"
+                className="mobile-backdrop"
+                aria-label="Close sidebar"
+                onClick={() => {
+                  setMobileSidebar(false);
+                }}
+              />
+            )}
 
-                <Sidebar
-                  active={active}
-                  onSelect={navigateToNode}
-                  onOverview={goToOverview}
-                />
-              </>
+            {sidebarOpen && (
+              <Sidebar
+                active={getSectionId(active)}
+                onSelect={navigateToNode}
+                onOverview={goToOverview}
+              />
             )}
 
             <RoadmapCanvas
@@ -353,33 +653,47 @@ export default function App() {
               active={active}
               focusId={focus.id}
               focusKey={focus.key}
+              grid={grid}
+              minimap={minimap}
+              dependencies={dependencies}
+              stagesOnly={stagesOnly}
+              filters={filters}
+              filterResult={filterResult}
+              filtersOpen={filtersOpen}
+              onFiltersOpen={setFiltersOpen}
+              onApplyFilters={applyFilters}
               onToggle={toggleNode}
               onInspect={inspectNode}
-              minimap={minimap}
-              onMinimap={() => {
-                setMinimap((previous) => !previous);
-              }}
+              onGrid={toggleGrid}
+              onMinimap={toggleMinimap}
+              onDependencies={toggleDependencies}
+              onExpandAll={expandAll}
+              onCollapseAll={collapseAll}
+              onStagesOnly={toggleStagesOnly}
+              onCurrentStage={focusCurrentStage}
             />
 
             {selected && (
               <Inspector
                 item={selected}
-                allItems={allItems}
+                onClose={closeInspector}
                 onNavigate={navigateToNode}
-                onClose={() => {
-                  setSelected(null);
-                }}
+                onBack={goBack}
+                onForward={goForward}
+                canGoBack={canGoBack}
+                canGoForward={canGoForward}
               />
             )}
           </main>
 
-          <StatusBar visibleNodes={visibleNodes} selectedId={selected?.id} />
+          <StatusBar visibleNodes={visibleCount} selectedId={selected?.id} />
 
           <RoadmapSearch
             open={searchOpen}
             onOpenChange={setSearchOpen}
-            items={allItems}
             onSelect={navigateToNode}
+            recentItems={recentItems}
+            onClearRecent={clearRecent}
           />
 
           <ShortcutDialog

@@ -1,208 +1,608 @@
 import {
-  ArrowUpRight,
-  ChevronRight,
-  Circle,
-  X,
-} from "lucide-react";
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 
-import { Button } from "@/components/ui/button";
+import { Check, ChevronLeft, ChevronRight, Copy, Link2, X } from "lucide-react";
 
-import { statusLabels } from "@/lib/progress";
+import { Hint } from "@/components/ui/tooltip";
+
+import { NodeStatus } from "@/components/nodes/NodeStatus";
+
+import { NodeProgress } from "@/components/nodes/NodeProgress";
+
+import { InspectorOverview } from "@/components/inspector/InspectorOverview";
+
+import { InspectorTasks } from "@/components/inspector/InspectorTasks";
+
+import { InspectorResources } from "@/components/inspector/InspectorResources";
+
+import { InspectorRelated } from "@/components/inspector/InspectorRelated";
+
+import { InspectorPriority } from "@/components/inspector/InspectorShared";
+
+import {
+  getAncestorIds,
+  getDependencyIds,
+  getDependentIds,
+  getRoadmapItem,
+} from "@/lib/roadmap-index";
+
+import {
+  getNodeIcon,
+  getNodeStatistics,
+  getNodeTypeLabel,
+  nodeTypePresentation,
+} from "@/lib/node-presentation";
+
+import { getNodeDirectLink } from "@/hooks/useInspectorNavigation";
+
+import { usePreference } from "@/hooks/usePreference";
+
+import { stages } from "@/data/roadmap";
 
 import type { RoadmapItem } from "@/types/roadmap";
 
-interface Props {
+import "@/styles/inspector.css";
+
+type InspectorTab = "overview" | "tasks" | "resources" | "related";
+
+type CopyResult = "id" | "link" | "error" | null;
+
+interface InspectorProps {
   item: RoadmapItem;
-  allItems: RoadmapItem[];
+
   onClose: () => void;
+
   onNavigate: (item: RoadmapItem) => void;
+
+  onBack: () => void;
+
+  onForward: () => void;
+
+  canGoBack: boolean;
+
+  canGoForward: boolean;
+}
+
+const DEFAULT_WIDTH = 416;
+
+const MIN_WIDTH = 360;
+
+const MAX_WIDTH = 680;
+
+function getMaxWidth() {
+  return Math.max(
+    MIN_WIDTH,
+
+    Math.min(
+      MAX_WIDTH,
+
+      Math.floor(window.innerWidth * 0.55),
+    ),
+  );
+}
+
+function clampWidth(width: number) {
+  if (!Number.isFinite(width)) {
+    return DEFAULT_WIDTH;
+  }
+
+  return Math.max(
+    MIN_WIDTH,
+
+    Math.min(
+      getMaxWidth(),
+
+      Math.round(width),
+    ),
+  );
 }
 
 export function Inspector({
   item,
-  allItems,
-  onClose,
-  onNavigate,
-}: Props) {
-  return (
-    <aside className="inspector">
-      <div className="inspector-header">
-        <span className="section-label">
-          Node details
-        </span>
 
-        <Button
-          size="icon"
-          variant="ghost"
-          onClick={onClose}
-          aria-label="Close details"
-        >
-          <X size={16} />
-        </Button>
+  onClose,
+
+  onNavigate,
+
+  onBack,
+
+  onForward,
+
+  canGoBack,
+
+  canGoForward,
+}: InspectorProps) {
+  const [tab, setTab] = useState<InspectorTab>("overview");
+
+  const [savedWidth, setSavedWidth] = usePreference<number>(
+    "inspector-width",
+
+    DEFAULT_WIDTH,
+  );
+
+  const [width, setWidth] = useState(() => clampWidth(savedWidth));
+
+  const [resizing, setResizing] = useState(false);
+
+  const [copyResult, setCopyResult] = useState<CopyResult>(null);
+
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  const resizeRef = useRef<{
+    startX: number;
+
+    startWidth: number;
+
+    pointerId: number;
+  } | null>(null);
+
+  const widthRef = useRef(width);
+
+  const timerRef = useRef<number | null>(null);
+
+  const statistics = getNodeStatistics(item);
+
+  const Icon = getNodeIcon(item);
+
+  const presentation = nodeTypePresentation[item.type];
+
+  const ancestors = getAncestorIds(item.id)
+    .map((id) => getRoadmapItem(id))
+    .filter((entry): entry is RoadmapItem => entry !== undefined);
+
+  const taskCount =
+    item.type === "root" ? stages.length : statistics.childCount;
+
+  const resourceCount =
+    statistics.resourceCount +
+    new Set(
+      (item.keywords ?? []).map((keyword) => keyword.trim()).filter(Boolean),
+    ).size;
+
+  const relatedCount =
+    getDependencyIds(item.id).length + getDependentIds(item.id).length;
+
+  const tabs: {
+    id: InspectorTab;
+
+    label: string;
+
+    count?: number;
+  }[] = [
+    {
+      id: "overview",
+
+      label: "Overview",
+    },
+
+    {
+      id: "tasks",
+
+      label: "Tasks",
+
+      count: taskCount,
+    },
+
+    {
+      id: "resources",
+
+      label: "Resources",
+
+      count: resourceCount,
+    },
+
+    {
+      id: "related",
+
+      label: "Related",
+
+      count: relatedCount,
+    },
+  ];
+
+  useEffect(() => {
+    setTab("overview");
+
+    setCopyResult(null);
+  }, [item.id]);
+
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = 0;
+    }
+  }, [tab, item.id]);
+
+  useEffect(() => {
+    function handleResize() {
+      const next = clampWidth(savedWidth);
+
+      widthRef.current = next;
+
+      setWidth(next);
+    }
+
+    window.addEventListener(
+      "resize",
+
+      handleResize,
+    );
+
+    return () => {
+      window.removeEventListener(
+        "resize",
+
+        handleResize,
+      );
+    };
+  }, [savedWidth]);
+
+  useEffect(() => {
+    if (!resizing) {
+      return;
+    }
+
+    const originalCursor = document.body.style.cursor;
+
+    const originalSelect = document.body.style.userSelect;
+
+    document.body.style.cursor = "col-resize";
+
+    document.body.style.userSelect = "none";
+
+    return () => {
+      document.body.style.cursor = originalCursor;
+
+      document.body.style.userSelect = originalSelect;
+    };
+  }, [resizing]);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) {
+        window.clearTimeout(timerRef.current);
+      }
+    };
+  }, []);
+
+  function commitWidth(value: number) {
+    const next = clampWidth(value);
+
+    widthRef.current = next;
+
+    setWidth(next);
+
+    setSavedWidth(next);
+  }
+
+  function startResize(event: ReactPointerEvent<HTMLDivElement>) {
+    if (event.button !== 0 || !event.isPrimary) {
+      return;
+    }
+
+    event.preventDefault();
+
+    event.currentTarget.setPointerCapture(event.pointerId);
+
+    resizeRef.current = {
+      startX: event.clientX,
+
+      startWidth: width,
+
+      pointerId: event.pointerId,
+    };
+
+    setResizing(true);
+  }
+
+  function moveResize(event: ReactPointerEvent<HTMLDivElement>) {
+    const current = resizeRef.current;
+
+    if (!current || current.pointerId !== event.pointerId) {
+      return;
+    }
+
+    const delta = current.startX - event.clientX;
+
+    const next = clampWidth(current.startWidth + delta);
+
+    widthRef.current = next;
+
+    setWidth(next);
+  }
+
+  function endResize() {
+    if (!resizeRef.current) {
+      return;
+    }
+
+    resizeRef.current = null;
+
+    setResizing(false);
+
+    commitWidth(widthRef.current);
+  }
+
+  async function copyValue(
+    value: string,
+
+    type: "id" | "link",
+  ) {
+    try {
+      await navigator.clipboard.writeText(value);
+
+      setCopyResult(type);
+    } catch {
+      setCopyResult("error");
+    }
+
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+    }
+
+    timerRef.current = window.setTimeout(() => {
+      setCopyResult(null);
+    }, 1800);
+  }
+
+  return (
+    <aside
+      className="slb-inspector"
+      aria-label="Node details"
+      data-resizing={resizing}
+      style={{
+        width,
+      }}
+    >
+      <div
+        role="separator"
+        aria-label="Resize inspector"
+        aria-orientation="vertical"
+        aria-valuemin={MIN_WIDTH}
+        aria-valuemax={getMaxWidth()}
+        aria-valuenow={width}
+        tabIndex={0}
+        className="slb-ins-resizer"
+        onPointerDown={startResize}
+        onPointerMove={moveResize}
+        onPointerUp={endResize}
+        onPointerCancel={endResize}
+        onLostPointerCapture={endResize}
+        onDoubleClick={() => {
+          commitWidth(DEFAULT_WIDTH);
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowLeft") {
+            event.preventDefault();
+
+            commitWidth(width + 20);
+          }
+
+          if (event.key === "ArrowRight") {
+            event.preventDefault();
+
+            commitWidth(width - 20);
+          }
+
+          if (event.key === "Home") {
+            event.preventDefault();
+
+            commitWidth(DEFAULT_WIDTH);
+          }
+        }}
+      />
+
+      <div className="slb-ins-toolbar">
+        <div className="slb-ins-toolbar-group">
+          <Hint label="Previous node">
+            <button
+              type="button"
+              className="slb-ins-tool"
+              aria-label="Previous node"
+              disabled={!canGoBack}
+              onClick={onBack}
+            >
+              <ChevronLeft size={17} />
+            </button>
+          </Hint>
+
+          <Hint label="Next node">
+            <button
+              type="button"
+              className="slb-ins-tool"
+              aria-label="Next node"
+              disabled={!canGoForward}
+              onClick={onForward}
+            >
+              <ChevronRight size={17} />
+            </button>
+          </Hint>
+        </div>
+
+        <div className="slb-ins-toolbar-group">
+          <Hint label="Copy node ID">
+            <button
+              type="button"
+              className="slb-ins-tool"
+              aria-label="Copy node ID"
+              onClick={() => {
+                void copyValue(
+                  item.id,
+
+                  "id",
+                );
+              }}
+            >
+              {copyResult === "id" ? (
+                <Check size={15} color="#72cfa0" />
+              ) : (
+                <Copy size={15} />
+              )}
+            </button>
+          </Hint>
+
+          <Hint label="Copy direct link">
+            <button
+              type="button"
+              className="slb-ins-tool"
+              aria-label="Copy direct link"
+              onClick={() => {
+                void copyValue(
+                  getNodeDirectLink(item.id),
+
+                  "link",
+                );
+              }}
+            >
+              {copyResult === "link" ? (
+                <Check size={15} color="#72cfa0" />
+              ) : (
+                <Link2 size={16} />
+              )}
+            </button>
+          </Hint>
+
+          <span className="slb-ins-tool-divider" />
+
+          <Hint label="Close inspector" shortcut="Esc">
+            <button
+              type="button"
+              className="slb-ins-tool"
+              aria-label="Close inspector"
+              onClick={onClose}
+            >
+              <X size={17} />
+            </button>
+          </Hint>
+        </div>
       </div>
 
-      <div className="inspector-scroll">
-        <div className="inspector-section">
-          <div className="technical-text">
-            {item.id}
-          </div>
-
-          <h2 className="mt-2 text-[21px] font-semibold tracking-tight">
-            {item.title}
-          </h2>
-
-          <div className="mt-5 space-y-3">
-            <div className="property-row">
-              <span>Status</span>
-
-              <span className="flex items-center gap-2">
-                <span
-                  className="node-status-dot"
-                  data-status={item.status}
-                />
-
-                {statusLabels[item.status]}
-              </span>
-            </div>
-
-            <div className="property-row">
-              <span>Type</span>
-
-              <span className="capitalize">
-                {item.type}
-              </span>
-            </div>
-
-            {item.version && (
-              <div className="property-row">
-                <span>Version</span>
-
-                <span className="font-mono">
-                  {item.version}
-                </span>
-              </div>
-            )}
-
-            {item.priority && (
-              <div className="property-row">
-                <span>Priority</span>
-
-                <span>{item.priority}</span>
-              </div>
-            )}
-          </div>
-        </div>
-
-        <div className="inspector-section">
-          <h3>Description</h3>
-
-          <p className="description-text" lang="zh-CN">
-            {item.description}
-          </p>
-        </div>
-
-        {!!item.children?.length && (
-          <div className="inspector-section">
-            <h3>Development items</h3>
-
-            {item.children.map((child) => (
-              <button
-                key={child.id}
-                className="related-item"
-                onClick={() => onNavigate(child)}
-              >
-                <Circle size={11} />
-
-                <span className="flex-1 text-left">
-                  {child.title}
-                </span>
-
-                <ChevronRight size={13} />
-              </button>
-            ))}
-          </div>
-        )}
-
-        {!!item.dependencies?.length && (
-          <div className="inspector-section">
-            <h3>Dependencies</h3>
-
-            {item.dependencies.map((id) => {
-              const target = allItems.find(
-                (entry) => entry.id === id,
-              );
-
-              if (!target) return null;
-
-              return (
+      <div className="slb-ins-header">
+        {ancestors.length > 0 && (
+          <nav className="slb-ins-breadcrumb" aria-label="Node hierarchy">
+            {ancestors.map((ancestor) => (
+              <div key={ancestor.id} className="slb-ins-crumb">
                 <button
-                  key={id}
-                  className="related-item"
-                  onClick={() => onNavigate(target)}
+                  type="button"
+                  title={ancestor.title}
+                  onClick={() => {
+                    onNavigate(ancestor);
+                  }}
                 >
-                  <span>{target.title}</span>
-                  <ArrowUpRight size={13} />
+                  {ancestor.title}
                 </button>
-              );
-            })}
-          </div>
-        )}
 
-        {!!item.requirements?.length && (
-          <div className="inspector-section">
-            <h3>Requirements</h3>
-
-            <ul className="requirement-list">
-              {item.requirements.map((requirement) => (
-                <li key={requirement}>
-                  {requirement}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-
-        {!!item.keywords?.length && (
-          <div className="inspector-section">
-            <h3>Search keywords</h3>
-
-            <div className="flex flex-wrap gap-2">
-              {item.keywords.map((keyword) => (
-                <a
-                  key={keyword}
-                  className="keyword"
-                  href={
-                    "https://www.google.com/search?q=" +
-                    encodeURIComponent(keyword)
-                  }
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  {keyword}
-                </a>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {!!item.resources?.length && (
-          <div className="inspector-section">
-            <h3>Resources</h3>
-
-            {item.resources.map((resource) => (
-              <a
-                key={resource.url}
-                href={resource.url}
-                target="_blank"
-                rel="noreferrer"
-                className="related-item"
-              >
-                <span>{resource.title}</span>
-                <ArrowUpRight size={14} />
-              </a>
+                <ChevronRight size={11} />
+              </div>
             ))}
+
+            <span>{item.title}</span>
+          </nav>
+        )}
+
+        <div className="slb-ins-type-row">
+          <span
+            className="slb-ins-type"
+            style={{
+              color: presentation.color,
+            }}
+          >
+            <Icon size={15} strokeWidth={1.7} />
+
+            {getNodeTypeLabel(item)}
+          </span>
+
+          <code className="slb-ins-id">{item.id}</code>
+        </div>
+
+        <h2 className="slb-ins-title">{item.title}</h2>
+
+        <div className="slb-ins-meta">
+          <NodeStatus status={item.status} />
+
+          {item.priority && <InspectorPriority priority={item.priority} />}
+
+          {item.version && (
+            <span className="slb-ins-version">{item.version}</span>
+          )}
+
+          {statistics.isCurrentStage && (
+            <span className="slb-ins-current">Current</span>
+          )}
+        </div>
+
+        {statistics.showProgress && (
+          <div className="slb-ins-header-progress">
+            <div>
+              <span>
+                {statistics.completed}
+                {" of "}
+                {statistics.total}
+                {" tasks completed"}
+              </span>
+
+              <strong>{statistics.percentage}%</strong>
+            </div>
+
+            <NodeProgress
+              completed={statistics.completed}
+              total={statistics.total}
+              percentage={statistics.percentage}
+              label={`${item.title} progress`}
+              color={presentation.color}
+            />
           </div>
         )}
+      </div>
+
+      <div
+        className="slb-ins-tabs"
+        role="group"
+        aria-label="Inspector sections"
+      >
+        {tabs.map((entry) => (
+          <button
+            key={entry.id}
+            type="button"
+            className="slb-ins-tab"
+            aria-pressed={tab === entry.id}
+            data-active={tab === entry.id}
+            onClick={() => {
+              setTab(entry.id);
+            }}
+          >
+            {entry.label}
+
+            {entry.count !== undefined && entry.count > 0 && (
+              <span>{entry.count}</span>
+            )}
+          </button>
+        ))}
+      </div>
+
+      <div ref={scrollRef} className="slb-ins-scroll">
+        {tab === "overview" && <InspectorOverview item={item} />}
+
+        {tab === "tasks" && (
+          <InspectorTasks key={item.id} item={item} onNavigate={onNavigate} />
+        )}
+
+        {tab === "resources" && <InspectorResources item={item} />}
+
+        {tab === "related" && (
+          <InspectorRelated item={item} onNavigate={onNavigate} />
+        )}
+      </div>
+
+      <div className="slb-ins-copy-feedback" role="status" aria-live="polite">
+        {copyResult === "id" && "Node ID copied"}
+
+        {copyResult === "link" && "Direct link copied"}
+
+        {copyResult === "error" && "Unable to access clipboard"}
       </div>
     </aside>
   );

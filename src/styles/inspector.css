@@ -1,0 +1,1361 @@
+/* =========================================================
+   SOLUBILITY
+   Advanced Detail Inspector
+   ========================================================= */
+
+.slb-inspector {
+  position: relative;
+
+  z-index: 30;
+
+  display: flex;
+  flex-direction: column;
+
+  flex-shrink: 0;
+
+  min-width: 0;
+  min-height: 0;
+
+  height: 100%;
+
+  border-left: 1px solid #292930;
+
+  background: #111114;
+
+  color: #e7e7ec;
+
+  font-family: "Geist Variable", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+.slb-inspector *,
+.slb-inspector *::before,
+.slb-inspector *::after {
+  box-sizing: border-box;
+}
+
+.slb-inspector button {
+  font-family: inherit;
+}
+
+.slb-inspector button:focus-visible,
+.slb-inspector a:focus-visible {
+  outline: 2px solid #829fea;
+
+  outline-offset: 2px;
+}
+
+/* =========================================================
+   Resizer
+   ========================================================= */
+
+.slb-ins-resizer {
+  position: absolute;
+
+  top: 0;
+  bottom: 0;
+  left: -4px;
+
+  z-index: 10;
+
+  width: 8px;
+
+  cursor: col-resize;
+
+  touch-action: none;
+
+  outline: none;
+}
+
+.slb-ins-resizer::after {
+  position: absolute;
+
+  top: 0;
+  bottom: 0;
+  left: 3px;
+
+  width: 2px;
+
+  background: transparent;
+
+  content: "";
+
+  transition: background-color 150ms ease;
+}
+
+.slb-ins-resizer:hover::after,
+.slb-ins-resizer:focus-visible::after,
+.slb-inspector[data-resizing="true"] .slb-ins-resizer::after {
+  background: #7999e6;
+}
+
+/* =========================================================
+   Toolbar
+   ========================================================= */
+
+.slb-ins-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  flex-shrink: 0;
+
+  height: 47px;
+
+  padding: 0 15px;
+}
+
+.slb-ins-toolbar-group {
+  display: flex;
+  align-items: center;
+
+  gap: 3px;
+}
+
+.slb-ins-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 29px;
+  height: 29px;
+
+  padding: 0;
+
+  border: 0;
+
+  border-radius: 6px;
+
+  background: transparent;
+
+  color: #9a9ba7;
+
+  cursor: pointer;
+
+  transition:
+    color 140ms ease,
+    background-color 140ms ease;
+}
+
+.slb-ins-tool:hover:not(:disabled) {
+  color: #f0f0f4;
+
+  background: #24242b;
+}
+
+.slb-ins-tool:disabled {
+  opacity: 0.3;
+
+  cursor: default;
+}
+
+.slb-ins-tool-divider {
+  width: 1px;
+  height: 15px;
+
+  margin: 0 5px;
+
+  background: #2f2f37;
+}
+
+/* =========================================================
+   Header
+   ========================================================= */
+
+.slb-ins-header {
+  flex-shrink: 0;
+
+  min-width: 0;
+
+  padding: 5px 22px 20px;
+}
+
+.slb-ins-breadcrumb {
+  display: flex;
+  align-items: center;
+
+  gap: 6px;
+
+  margin-bottom: 18px;
+
+  overflow-x: auto;
+
+  color: #80818e;
+
+  font-size: 11px;
+
+  line-height: 17px;
+
+  white-space: nowrap;
+
+  scrollbar-width: thin;
+}
+
+.slb-ins-crumb {
+  display: inline-flex;
+  align-items: center;
+
+  flex-shrink: 0;
+
+  gap: 6px;
+}
+
+.slb-ins-crumb button {
+  max-width: 145px;
+
+  padding: 0;
+
+  overflow: hidden;
+
+  border: 0;
+
+  background: transparent;
+
+  color: #858794;
+
+  text-overflow: ellipsis;
+
+  white-space: nowrap;
+
+  cursor: pointer;
+}
+
+.slb-ins-crumb button:hover {
+  color: #cbd8fa;
+}
+
+.slb-ins-crumb svg {
+  flex-shrink: 0;
+
+  color: #535560;
+}
+
+.slb-ins-type-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 12px;
+
+  margin-bottom: 12px;
+}
+
+.slb-ins-type {
+  display: inline-flex;
+  align-items: center;
+
+  gap: 7px;
+
+  font-size: 10px;
+
+  font-weight: 550;
+
+  line-height: 15px;
+
+  letter-spacing: 0.085em;
+
+  text-transform: uppercase;
+}
+
+.slb-ins-id {
+  overflow: hidden;
+
+  color: #777986;
+
+  font-family: "Geist Mono Variable", monospace;
+
+  font-size: 10px;
+
+  text-overflow: ellipsis;
+
+  white-space: nowrap;
+}
+
+.slb-ins-title {
+  margin: 0;
+
+  color: #f0f0f4;
+
+  font-size: 23px;
+
+  font-weight: 600;
+
+  line-height: 1.25;
+
+  letter-spacing: -0.045em;
+
+  overflow-wrap: anywhere;
+}
+
+.slb-ins-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+
+  gap: 10px;
+
+  margin-top: 14px;
+}
+
+.slb-ins-meta .slb-node-status {
+  font-size: 12px;
+}
+
+.slb-ins-priority {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  flex-shrink: 0;
+
+  height: 19px;
+
+  min-width: 25px;
+
+  padding: 0 6px;
+
+  border-radius: 4px;
+
+  font-family: "Geist Mono Variable", monospace;
+
+  font-size: 10px;
+
+  font-weight: 500;
+
+  line-height: 1;
+}
+
+.slb-ins-version {
+  color: #9395a2;
+
+  font-family: "Geist Mono Variable", monospace;
+
+  font-size: 11px;
+}
+
+.slb-ins-current {
+  padding: 3px 7px;
+
+  border-radius: 5px;
+
+  background: rgba(108, 144, 240, 0.11);
+
+  color: #9eb8ff;
+
+  font-size: 10px;
+
+  font-weight: 500;
+}
+
+.slb-ins-header-progress {
+  display: flex;
+  flex-direction: column;
+
+  gap: 8px;
+
+  margin-top: 20px;
+}
+
+.slb-ins-header-progress > div:first-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 10px;
+
+  color: #9697a3;
+
+  font-size: 11px;
+}
+
+.slb-ins-header-progress strong {
+  color: #c9cad4;
+
+  font-family: "Geist Mono Variable", monospace;
+
+  font-size: 11px;
+
+  font-weight: 500;
+}
+
+.slb-ins-header-progress .slb-node-progress-track {
+  height: 4px;
+}
+
+/* =========================================================
+   Tabs
+   ========================================================= */
+
+.slb-ins-tabs {
+  display: flex;
+  align-items: stretch;
+
+  flex-shrink: 0;
+
+  min-height: 42px;
+
+  padding: 0 17px;
+
+  gap: 15px;
+
+  overflow-x: auto;
+
+  border-bottom: 1px solid #28282f;
+
+  scrollbar-width: none;
+}
+
+.slb-ins-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.slb-ins-tab {
+  position: relative;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  flex-shrink: 0;
+
+  gap: 5px;
+
+  padding: 0 2px;
+
+  border: 0;
+
+  background: transparent;
+
+  color: #868894;
+
+  font-size: 12px;
+
+  font-weight: 450;
+
+  white-space: nowrap;
+
+  cursor: pointer;
+
+  transition: color 140ms ease;
+}
+
+.slb-ins-tab:hover {
+  color: #d9d9e0;
+}
+
+.slb-ins-tab[data-active="true"] {
+  color: #e9e9ef;
+}
+
+.slb-ins-tab[data-active="true"]::after {
+  position: absolute;
+
+  right: 0;
+  bottom: 0;
+  left: 0;
+
+  height: 2px;
+
+  border-radius: 2px 2px 0 0;
+
+  background: #8da9f5;
+
+  content: "";
+}
+
+.slb-ins-tab > span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  min-width: 15px;
+  height: 15px;
+
+  padding: 0 4px;
+
+  border-radius: 4px;
+
+  background: #23232a;
+
+  color: #a1a2af;
+
+  font-family: "Geist Mono Variable", monospace;
+
+  font-size: 9px;
+}
+
+/* =========================================================
+   Scrollable document
+   ========================================================= */
+
+.slb-ins-scroll {
+  flex: 1;
+
+  min-width: 0;
+  min-height: 0;
+
+  overflow-x: hidden;
+  overflow-y: auto;
+
+  overscroll-behavior: contain;
+
+  scrollbar-width: thin;
+
+  scrollbar-color: #34343c transparent;
+}
+
+.slb-ins-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.slb-ins-scroll::-webkit-scrollbar-thumb {
+  border-radius: 8px;
+
+  background: #34343c;
+}
+
+.slb-ins-scroll::-webkit-scrollbar-thumb:hover {
+  background: #494954;
+}
+
+.slb-ins-content {
+  display: flex;
+  flex-direction: column;
+
+  gap: 29px;
+
+  padding: 24px 22px 42px;
+}
+
+/* =========================================================
+   Sections
+   ========================================================= */
+
+.slb-ins-section {
+  display: flex;
+  flex-direction: column;
+
+  min-width: 0;
+
+  gap: 13px;
+}
+
+.slb-ins-section-header {
+  display: flex;
+  align-items: center;
+
+  gap: 7px;
+
+  color: #858794;
+}
+
+.slb-ins-section-header h3 {
+  margin: 0;
+
+  color: #999ba8;
+
+  font-size: 10px;
+
+  font-weight: 550;
+
+  line-height: 15px;
+
+  letter-spacing: 0.075em;
+
+  text-transform: uppercase;
+}
+
+.slb-ins-section-count {
+  display: inline-flex;
+  align-items: center;
+
+  min-height: 16px;
+
+  padding: 0 5px;
+
+  border-radius: 4px;
+
+  background: #222229;
+
+  color: #8e909d;
+
+  font-family: "Geist Mono Variable", monospace;
+
+  font-size: 10px;
+}
+
+/* =========================================================
+   Chinese document typography
+   ========================================================= */
+
+.slb-ins-description,
+.slb-ins-text-list,
+.slb-ins-steps,
+.slb-ins-criteria,
+.slb-ins-notes {
+  margin: 0;
+
+  color: #c3c4ce;
+
+  font-size: 13px;
+
+  font-weight: 400;
+
+  line-height: 1.9;
+
+  letter-spacing: 0.015em;
+
+  overflow-wrap: anywhere;
+}
+
+.slb-ins-description {
+  white-space: pre-wrap;
+}
+
+.slb-ins-text-list,
+.slb-ins-criteria,
+.slb-ins-steps {
+  display: flex;
+  flex-direction: column;
+
+  gap: 10px;
+
+  padding: 0;
+
+  list-style: none;
+}
+
+.slb-ins-text-list li,
+.slb-ins-criteria li {
+  display: flex;
+  align-items: flex-start;
+
+  gap: 11px;
+}
+
+.slb-ins-list-dot {
+  flex-shrink: 0;
+
+  width: 4px;
+  height: 4px;
+
+  margin-top: 10px;
+
+  border-radius: 50%;
+
+  background: #727481;
+}
+
+.slb-ins-criterion-mark {
+  flex-shrink: 0;
+
+  width: 7px;
+  height: 7px;
+
+  margin-top: 8px;
+
+  transform: rotate(45deg);
+
+  border: 1px solid #658f79;
+
+  border-radius: 1px;
+}
+
+/* =========================================================
+   Implementation steps
+   ========================================================= */
+
+.slb-ins-step {
+  display: flex;
+  align-items: flex-start;
+
+  gap: 12px;
+
+  min-width: 0;
+}
+
+.slb-ins-step-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  flex-shrink: 0;
+
+  width: 25px;
+  height: 25px;
+
+  border: 1px solid #303441;
+
+  border-radius: 6px;
+
+  background: #1b1e27;
+
+  color: #9ab4f5;
+
+  font-family: "Geist Mono Variable", monospace;
+
+  font-size: 10px;
+
+  font-weight: 450;
+}
+
+.slb-ins-step-text {
+  flex: 1;
+
+  min-width: 0;
+}
+
+/* =========================================================
+   Notes and warnings
+   ========================================================= */
+
+.slb-ins-notes {
+  display: flex;
+  flex-direction: column;
+
+  gap: 10px;
+
+  padding: 13px 15px;
+
+  border: 1px solid #303747;
+
+  border-radius: 8px;
+
+  background: #171b24;
+
+  color: #b6c4df;
+}
+
+.slb-ins-notes p {
+  margin: 0;
+}
+
+.slb-ins-warning {
+  display: flex;
+  align-items: flex-start;
+
+  gap: 11px;
+
+  padding: 13px 14px;
+
+  border: 1px solid #493c2c;
+
+  border-radius: 8px;
+
+  background: #211c16;
+
+  color: #d7ad71;
+}
+
+.slb-ins-warning svg {
+  flex-shrink: 0;
+
+  margin-top: 2px;
+}
+
+.slb-ins-warning strong {
+  display: block;
+
+  font-size: 12px;
+
+  font-weight: 500;
+}
+
+.slb-ins-warning p {
+  margin: 5px 0 0;
+
+  color: #aa957a;
+
+  font-size: 11px;
+
+  line-height: 1.6;
+}
+
+/* =========================================================
+   Task summary
+   ========================================================= */
+
+.slb-ins-summary {
+  display: flex;
+  flex-direction: column;
+
+  gap: 12px;
+
+  padding: 16px;
+
+  border: 1px solid #2b2b33;
+
+  border-radius: 10px;
+
+  background: #17171c;
+}
+
+.slb-ins-summary-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  color: #c2c3cd;
+
+  font-size: 12px;
+}
+
+.slb-ins-summary-heading strong {
+  color: #e1e2e9;
+
+  font-family: "Geist Mono Variable", monospace;
+
+  font-size: 14px;
+
+  font-weight: 500;
+}
+
+.slb-ins-summary-caption {
+  color: #858794;
+
+  font-size: 11px;
+}
+
+/* =========================================================
+   Task filters
+   ========================================================= */
+
+.slb-ins-filter {
+  display: flex;
+  align-items: center;
+
+  gap: 4px;
+
+  padding: 3px;
+
+  border: 1px solid #28282f;
+
+  border-radius: 7px;
+
+  background: #151519;
+}
+
+.slb-ins-filter button {
+  flex: 1;
+
+  height: 28px;
+
+  padding: 0 7px;
+
+  border: 0;
+
+  border-radius: 5px;
+
+  background: transparent;
+
+  color: #898b97;
+
+  font-size: 11px;
+
+  cursor: pointer;
+
+  transition:
+    color 140ms ease,
+    background-color 140ms ease;
+}
+
+.slb-ins-filter button:hover {
+  color: #d4d5df;
+}
+
+.slb-ins-filter button[data-active="true"] {
+  color: #e7e7ee;
+
+  background: #282830;
+}
+
+.slb-ins-no-results {
+  padding: 32px 10px;
+
+  color: #777986;
+
+  font-size: 12px;
+
+  text-align: center;
+}
+
+/* =========================================================
+   Linked node list
+   ========================================================= */
+
+.slb-ins-item-list {
+  display: flex;
+  flex-direction: column;
+
+  gap: 5px;
+}
+
+.slb-ins-item {
+  display: flex;
+  align-items: center;
+
+  width: 100%;
+
+  min-width: 0;
+
+  gap: 11px;
+
+  padding: 11px 10px;
+
+  border: 1px solid transparent;
+
+  border-radius: 8px;
+
+  background: transparent;
+
+  color: inherit;
+
+  text-align: left;
+
+  cursor: pointer;
+
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease;
+}
+
+.slb-ins-item:hover {
+  border-color: #2d2d35;
+
+  background: #1b1b21;
+}
+
+.slb-ins-item-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  flex-shrink: 0;
+
+  width: 31px;
+  height: 31px;
+
+  border-radius: 7px;
+}
+
+.slb-ins-item-content {
+  display: flex;
+  flex-direction: column;
+
+  flex: 1;
+
+  min-width: 0;
+
+  gap: 5px;
+}
+
+.slb-ins-item-title {
+  overflow: hidden;
+
+  color: #d9dae3;
+
+  font-size: 13px;
+
+  font-weight: 450;
+
+  line-height: 17px;
+
+  text-overflow: ellipsis;
+
+  white-space: nowrap;
+}
+
+.slb-ins-item-meta {
+  display: flex;
+  align-items: center;
+
+  min-width: 0;
+
+  gap: 10px;
+}
+
+.slb-ins-item-meta .slb-node-status {
+  font-size: 10px;
+}
+
+.slb-ins-item-progress {
+  color: #81838f;
+
+  font-family: "Geist Mono Variable", monospace;
+
+  font-size: 10px;
+
+  white-space: nowrap;
+}
+
+.slb-ins-item-arrow {
+  flex-shrink: 0;
+
+  color: #656774;
+}
+
+.slb-ins-item:hover .slb-ins-item-arrow {
+  color: #b1b7cb;
+}
+
+/* =========================================================
+   Resources
+   ========================================================= */
+
+.slb-ins-resource-list {
+  display: flex;
+  flex-direction: column;
+
+  gap: 8px;
+}
+
+.slb-ins-resource {
+  display: flex;
+  align-items: flex-start;
+
+  gap: 11px;
+
+  padding: 13px;
+
+  border: 1px solid #2b2b33;
+
+  border-radius: 9px;
+
+  background: #17171c;
+
+  color: #898b98;
+
+  text-decoration: none;
+
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease;
+}
+
+.slb-ins-resource:hover {
+  border-color: #424858;
+
+  background: #1b1c24;
+}
+
+.slb-ins-resource > svg {
+  flex-shrink: 0;
+
+  margin-top: 3px;
+}
+
+.slb-ins-resource-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  flex-shrink: 0;
+
+  width: 31px;
+  height: 31px;
+
+  border-radius: 7px;
+
+  background: #252936;
+
+  color: #97b2f5;
+}
+
+.slb-ins-resource-content {
+  display: flex;
+  flex-direction: column;
+
+  flex: 1;
+
+  min-width: 0;
+
+  gap: 5px;
+}
+
+.slb-ins-resource-title {
+  color: #dddee6;
+
+  font-size: 13px;
+
+  font-weight: 450;
+
+  overflow-wrap: anywhere;
+}
+
+.slb-ins-resource-domain {
+  overflow: hidden;
+
+  color: #838593;
+
+  font-size: 11px;
+
+  text-overflow: ellipsis;
+
+  white-space: nowrap;
+}
+
+.slb-ins-resource-description {
+  margin-top: 4px;
+
+  color: #a3a5b1;
+
+  font-size: 12px;
+
+  line-height: 1.8;
+}
+
+.slb-ins-keywords {
+  display: flex;
+  flex-wrap: wrap;
+
+  gap: 7px;
+}
+
+.slb-ins-keyword {
+  display: inline-flex;
+  align-items: center;
+
+  max-width: 100%;
+
+  gap: 6px;
+
+  padding: 6px 9px;
+
+  border: 1px solid #303039;
+
+  border-radius: 6px;
+
+  background: #1a1a20;
+
+  color: #b4b6c4;
+
+  font-size: 11px;
+
+  text-decoration: none;
+}
+
+.slb-ins-keyword svg {
+  flex-shrink: 0;
+}
+
+.slb-ins-keyword span {
+  overflow-wrap: anywhere;
+}
+
+.slb-ins-keyword:hover {
+  border-color: #4a5877;
+
+  color: #b6c9fa;
+
+  background: #202634;
+}
+
+.slb-ins-caption {
+  margin: 0;
+
+  color: #747683;
+
+  font-size: 11px;
+
+  line-height: 1.6;
+}
+
+/* =========================================================
+   Invalid resources
+   ========================================================= */
+
+.slb-ins-invalid-resource,
+.slb-ins-invalid-list {
+  display: flex;
+  flex-direction: column;
+
+  gap: 6px;
+
+  padding: 12px;
+
+  border: 1px solid #493034;
+
+  border-radius: 7px;
+
+  background: #211719;
+
+  color: #d38a91;
+
+  font-size: 12px;
+}
+
+/* =========================================================
+   Empty states
+   ========================================================= */
+
+.slb-ins-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  min-height: 250px;
+
+  padding: 36px 30px;
+
+  text-align: center;
+}
+
+.slb-ins-empty-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 46px;
+  height: 46px;
+
+  margin-bottom: 16px;
+
+  border: 1px solid #2d2d35;
+
+  border-radius: 12px;
+
+  background: #1b1b21;
+
+  color: #858794;
+}
+
+.slb-ins-empty h3 {
+  margin: 0;
+
+  color: #d4d5dd;
+
+  font-size: 14px;
+
+  font-weight: 500;
+}
+
+.slb-ins-empty p {
+  max-width: 245px;
+
+  margin: 8px 0 0;
+
+  color: #80828f;
+
+  font-size: 12px;
+
+  line-height: 1.7;
+}
+
+/* =========================================================
+   Clipboard feedback
+   ========================================================= */
+
+.slb-ins-copy-feedback:not(:empty) {
+  position: absolute;
+
+  right: 18px;
+  bottom: 18px;
+
+  z-index: 20;
+
+  padding: 10px 13px;
+
+  border: 1px solid #353640;
+
+  border-radius: 8px;
+
+  background: #22232b;
+
+  color: #dedfe7;
+
+  font-size: 12px;
+
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.24);
+
+  pointer-events: none;
+}
+
+/* =========================================================
+   Responsive layout
+   ========================================================= */
+
+@media (max-width: 1100px) {
+  .slb-inspector {
+    position: absolute;
+
+    top: 0;
+    right: 0;
+    bottom: 0;
+
+    max-width: 90%;
+
+    box-shadow: -12px 0 32px rgba(0, 0, 0, 0.22);
+  }
+}
+
+@media (max-width: 650px) {
+  .slb-inspector {
+    width: 100% !important;
+
+    max-width: 100%;
+
+    border-left: 0;
+  }
+
+  .slb-ins-resizer {
+    display: none;
+  }
+
+  .slb-ins-header {
+    padding-right: 18px;
+    padding-left: 18px;
+  }
+
+  .slb-ins-title {
+    font-size: 21px;
+  }
+
+  .slb-ins-content {
+    padding-right: 18px;
+    padding-left: 18px;
+  }
+
+  .slb-ins-tabs {
+    padding: 0 16px;
+
+    gap: 14px;
+  }
+
+  .slb-ins-tool {
+    width: 33px;
+    height: 33px;
+  }
+}
+
+@media (max-height: 550px) {
+  .slb-ins-toolbar {
+    height: 38px;
+  }
+
+  .slb-ins-header {
+    padding-top: 0;
+    padding-bottom: 12px;
+
+    max-height: 38%;
+
+    overflow-y: auto;
+  }
+
+  .slb-ins-breadcrumb {
+    margin-bottom: 9px;
+  }
+
+  .slb-ins-header-progress {
+    margin-top: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slb-inspector *,
+  .slb-inspector *::before,
+  .slb-inspector *::after {
+    transition-duration: 0.01ms !important;
+
+    animation-duration: 0.01ms !important;
+  }
+}
