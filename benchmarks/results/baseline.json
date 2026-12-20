@@ -1,0 +1,698 @@
+{
+  "benchmark": "R10.1 pure data / algorithm baseline",
+  "node": "v22.22.3",
+  "platform": "linux",
+  "arch": "x64",
+  "logicalProcessors": 2,
+  "nodeHeapTotalBytes": 115798016,
+  "seed": 202601,
+  "profile": "mixed",
+  "documentation": "normal",
+  "note": "Node.js measurements are not browser rendering/FPS. Synthetic data generation excluded from timed operations; one warm-up plus measured repetitions.",
+  "results": [
+    {
+      "dataset": "Mixed-100",
+      "generationMs": 10.34,
+      "seed": 202601,
+      "requestedNodes": 100,
+      "actualNodes": 100,
+      "counts": {
+        "root": 0,
+        "stage": 10,
+        "milestone": 5,
+        "system": 3,
+        "asset": 2,
+        "task": 80,
+        "operations": 0,
+        "requiredRelationships": 26,
+        "recommendedRelationships": 11,
+        "assetReferences": 29,
+        "relatedRelationships": 2,
+        "integrationRelationships": 2,
+        "migrationTargets": 4,
+        "maintenancePolicies": 2,
+        "productionTasks": 2,
+        "resources": 82,
+        "technicalRequirements": 2,
+        "assetSources": 1,
+        "recurringActivities": 0
+      },
+      "maximumDepth": 3,
+      "maximumBranchWidth": 35,
+      "statusCounts": {
+        "not_started": 32,
+        "in_progress": 12,
+        "completed": 10,
+        "review": 10,
+        "testing": 12,
+        "blocked": 12,
+        "on_hold": 12
+      },
+      "serializedBytes": 192080,
+      "searchableCharacters": 121917,
+      "relationshipCount": 150,
+      "actionableTaskCount": 80,
+      "progressAnalyzedTaskCount": 80,
+      "readinessTaskCount": 80,
+      "layoutVisibleNodeCount": 100,
+      "benchmarkRuns": 5,
+      "measurements": {
+        "rawPreflight": {
+          "runs": 5,
+          "minMs": 0.101,
+          "medianMs": 0.115,
+          "meanMs": 0.119,
+          "p95Ms": 0.157,
+          "maxMs": 0.157
+        },
+        "relationshipIndex": {
+          "runs": 5,
+          "minMs": 0.534,
+          "medianMs": 0.585,
+          "meanMs": 0.605,
+          "p95Ms": 0.679,
+          "maxMs": 0.679
+        },
+        "progressAnalysis": {
+          "runs": 5,
+          "minMs": 0.18,
+          "medianMs": 0.21,
+          "meanMs": 0.207,
+          "p95Ms": 0.23,
+          "maxMs": 0.23
+        },
+        "readinessAndRecommendations": {
+          "runs": 5,
+          "minMs": 0.585,
+          "medianMs": 0.651,
+          "meanMs": 2.095,
+          "p95Ms": 7.928,
+          "maxMs": 7.928
+        },
+        "layoutAllExpanded": {
+          "runs": 5,
+          "minMs": 0.226,
+          "medianMs": 0.29,
+          "meanMs": 0.304,
+          "p95Ms": 0.413,
+          "maxMs": 0.413
+        },
+        "searchDocumentBuild": {
+          "runs": 5,
+          "minMs": 11.794,
+          "medianMs": 12.386,
+          "meanMs": 13.691,
+          "p95Ms": 17.362,
+          "maxMs": 17.362
+        },
+        "searchQuery": {
+          "runs": 5,
+          "minMs": 2.361,
+          "medianMs": 2.482,
+          "meanMs": 3.362,
+          "p95Ms": 6.893,
+          "maxMs": 6.893
+        },
+        "filterEvaluation": {
+          "runs": 5,
+          "minMs": 12.673,
+          "medianMs": 13.13,
+          "meanMs": 15.109,
+          "p95Ms": 20.227,
+          "maxMs": 20.227
+        }
+      },
+      "discardedOutputBytes": 963
+    },
+    {
+      "dataset": "Mixed-250",
+      "generationMs": 7.628,
+      "seed": 202601,
+      "requestedNodes": 250,
+      "actualNodes": 250,
+      "counts": {
+        "root": 0,
+        "stage": 10,
+        "milestone": 5,
+        "system": 7,
+        "asset": 5,
+        "task": 221,
+        "operations": 2,
+        "requiredRelationships": 73,
+        "recommendedRelationships": 31,
+        "assetReferences": 62,
+        "relatedRelationships": 7,
+        "integrationRelationships": 5,
+        "migrationTargets": 5,
+        "maintenancePolicies": 5,
+        "productionTasks": 5,
+        "resources": 228,
+        "technicalRequirements": 5,
+        "assetSources": 2,
+        "recurringActivities": 2
+      },
+      "maximumDepth": 8,
+      "maximumBranchWidth": 36,
+      "statusCounts": {
+        "not_started": 52,
+        "in_progress": 34,
+        "completed": 29,
+        "review": 31,
+        "testing": 40,
+        "blocked": 27,
+        "on_hold": 37
+      },
+      "serializedBytes": 528854,
+      "searchableCharacters": 338588,
+      "relationshipCount": 399,
+      "actionableTaskCount": 221,
+      "progressAnalyzedTaskCount": 221,
+      "readinessTaskCount": 221,
+      "layoutVisibleNodeCount": 250,
+      "benchmarkRuns": 5,
+      "measurements": {
+        "rawPreflight": {
+          "runs": 5,
+          "minMs": 0.239,
+          "medianMs": 0.269,
+          "meanMs": 0.264,
+          "p95Ms": 0.28,
+          "maxMs": 0.28
+        },
+        "relationshipIndex": {
+          "runs": 5,
+          "minMs": 1.002,
+          "medianMs": 1.1,
+          "meanMs": 1.105,
+          "p95Ms": 1.272,
+          "maxMs": 1.272
+        },
+        "progressAnalysis": {
+          "runs": 5,
+          "minMs": 0.438,
+          "medianMs": 0.518,
+          "meanMs": 0.513,
+          "p95Ms": 0.559,
+          "maxMs": 0.559
+        },
+        "readinessAndRecommendations": {
+          "runs": 5,
+          "minMs": 2.411,
+          "medianMs": 2.757,
+          "meanMs": 3.877,
+          "p95Ms": 8.771,
+          "maxMs": 8.771
+        },
+        "layoutAllExpanded": {
+          "runs": 5,
+          "minMs": 0.686,
+          "medianMs": 0.864,
+          "meanMs": 0.854,
+          "p95Ms": 0.968,
+          "maxMs": 0.968
+        },
+        "searchDocumentBuild": {
+          "runs": 5,
+          "minMs": 32.416,
+          "medianMs": 41.534,
+          "meanMs": 41.04,
+          "p95Ms": 49.443,
+          "maxMs": 49.443
+        },
+        "searchQuery": {
+          "runs": 5,
+          "minMs": 6.156,
+          "medianMs": 6.435,
+          "meanMs": 7.011,
+          "p95Ms": 9.549,
+          "maxMs": 9.549
+        },
+        "filterEvaluation": {
+          "runs": 5,
+          "minMs": 35.355,
+          "medianMs": 36.117,
+          "meanMs": 36.609,
+          "p95Ms": 38.72,
+          "maxMs": 38.72
+        }
+      },
+      "discardedOutputBytes": 932
+    },
+    {
+      "dataset": "Mixed-500",
+      "generationMs": 8.669,
+      "seed": 202601,
+      "requestedNodes": 500,
+      "actualNodes": 500,
+      "counts": {
+        "root": 0,
+        "stage": 10,
+        "milestone": 5,
+        "system": 14,
+        "asset": 11,
+        "task": 456,
+        "operations": 4,
+        "requiredRelationships": 151,
+        "recommendedRelationships": 65,
+        "assetReferences": 141,
+        "relatedRelationships": 15,
+        "integrationRelationships": 12,
+        "migrationTargets": 5,
+        "maintenancePolicies": 11,
+        "productionTasks": 11,
+        "resources": 471,
+        "technicalRequirements": 11,
+        "assetSources": 4,
+        "recurringActivities": 4
+      },
+      "maximumDepth": 8,
+      "maximumBranchWidth": 36,
+      "statusCounts": {
+        "not_started": 98,
+        "in_progress": 63,
+        "completed": 62,
+        "review": 63,
+        "testing": 72,
+        "blocked": 65,
+        "on_hold": 77
+      },
+      "serializedBytes": 1091110,
+      "searchableCharacters": 699398,
+      "relationshipCount": 840,
+      "actionableTaskCount": 456,
+      "progressAnalyzedTaskCount": 456,
+      "readinessTaskCount": 456,
+      "layoutVisibleNodeCount": 500,
+      "benchmarkRuns": 5,
+      "measurements": {
+        "rawPreflight": {
+          "runs": 5,
+          "minMs": 0.494,
+          "medianMs": 0.547,
+          "meanMs": 0.545,
+          "p95Ms": 0.596,
+          "maxMs": 0.596
+        },
+        "relationshipIndex": {
+          "runs": 5,
+          "minMs": 2.017,
+          "medianMs": 2.086,
+          "meanMs": 2.755,
+          "p95Ms": 4.816,
+          "maxMs": 4.816
+        },
+        "progressAnalysis": {
+          "runs": 5,
+          "minMs": 0.834,
+          "medianMs": 1.11,
+          "meanMs": 2.105,
+          "p95Ms": 5.951,
+          "maxMs": 5.951
+        },
+        "readinessAndRecommendations": {
+          "runs": 5,
+          "minMs": 2.466,
+          "medianMs": 2.766,
+          "meanMs": 5.117,
+          "p95Ms": 9.949,
+          "maxMs": 9.949
+        },
+        "layoutAllExpanded": {
+          "runs": 5,
+          "minMs": 0.775,
+          "medianMs": 1.987,
+          "meanMs": 2.564,
+          "p95Ms": 6.994,
+          "maxMs": 6.994
+        },
+        "searchDocumentBuild": {
+          "runs": 5,
+          "minMs": 72.225,
+          "medianMs": 77.028,
+          "meanMs": 76.731,
+          "p95Ms": 81.536,
+          "maxMs": 81.536
+        },
+        "searchQuery": {
+          "runs": 5,
+          "minMs": 11.877,
+          "medianMs": 13.156,
+          "meanMs": 13.595,
+          "p95Ms": 17.119,
+          "maxMs": 17.119
+        },
+        "filterEvaluation": {
+          "runs": 5,
+          "minMs": 69.94,
+          "medianMs": 73.382,
+          "meanMs": 74.394,
+          "p95Ms": 81.765,
+          "maxMs": 81.765
+        }
+      },
+      "discardedOutputBytes": 917
+    },
+    {
+      "dataset": "Mixed-1000",
+      "generationMs": 23.093,
+      "seed": 202601,
+      "requestedNodes": 1000,
+      "actualNodes": 1000,
+      "counts": {
+        "root": 0,
+        "stage": 10,
+        "milestone": 5,
+        "system": 28,
+        "asset": 24,
+        "task": 924,
+        "operations": 9,
+        "requiredRelationships": 307,
+        "recommendedRelationships": 131,
+        "assetReferences": 300,
+        "relatedRelationships": 31,
+        "integrationRelationships": 24,
+        "migrationTargets": 4,
+        "maintenancePolicies": 24,
+        "productionTasks": 24,
+        "resources": 957,
+        "technicalRequirements": 24,
+        "assetSources": 8,
+        "recurringActivities": 9
+      },
+      "maximumDepth": 8,
+      "maximumBranchWidth": 36,
+      "statusCounts": {
+        "not_started": 174,
+        "in_progress": 136,
+        "completed": 130,
+        "review": 126,
+        "testing": 140,
+        "blocked": 141,
+        "on_hold": 153
+      },
+      "serializedBytes": 2208359,
+      "searchableCharacters": 1421028,
+      "relationshipCount": 1293,
+      "actionableTaskCount": 924,
+      "progressAnalyzedTaskCount": 924,
+      "readinessTaskCount": 924,
+      "layoutVisibleNodeCount": 1000,
+      "benchmarkRuns": 5,
+      "measurements": {
+        "rawPreflight": {
+          "runs": 5,
+          "minMs": 1.042,
+          "medianMs": 1.101,
+          "meanMs": 1.101,
+          "p95Ms": 1.204,
+          "maxMs": 1.204
+        },
+        "relationshipIndex": {
+          "runs": 5,
+          "minMs": 3.893,
+          "medianMs": 4.782,
+          "meanMs": 4.764,
+          "p95Ms": 5.806,
+          "maxMs": 5.806
+        },
+        "progressAnalysis": {
+          "runs": 5,
+          "minMs": 1.107,
+          "medianMs": 1.297,
+          "meanMs": 1.998,
+          "p95Ms": 4.414,
+          "maxMs": 4.414
+        },
+        "readinessAndRecommendations": {
+          "runs": 5,
+          "minMs": 6.413,
+          "medianMs": 8.17,
+          "meanMs": 8.995,
+          "p95Ms": 14.117,
+          "maxMs": 14.117
+        },
+        "layoutAllExpanded": {
+          "runs": 5,
+          "minMs": 1.534,
+          "medianMs": 1.601,
+          "meanMs": 2.034,
+          "p95Ms": 3.568,
+          "maxMs": 3.568
+        },
+        "searchDocumentBuild": {
+          "runs": 5,
+          "minMs": 135.616,
+          "medianMs": 139.072,
+          "meanMs": 144.31,
+          "p95Ms": 168.635,
+          "maxMs": 168.635
+        },
+        "searchQuery": {
+          "runs": 5,
+          "minMs": 22.011,
+          "medianMs": 25.376,
+          "meanMs": 24.932,
+          "p95Ms": 27.451,
+          "maxMs": 27.451
+        },
+        "filterEvaluation": {
+          "runs": 5,
+          "minMs": 157.251,
+          "medianMs": 160.929,
+          "meanMs": 162.428,
+          "p95Ms": 172.83,
+          "maxMs": 172.83
+        }
+      },
+      "discardedOutputBytes": 936
+    },
+    {
+      "dataset": "Mixed-1500",
+      "generationMs": 35.853,
+      "seed": 202601,
+      "requestedNodes": 1500,
+      "actualNodes": 1500,
+      "counts": {
+        "root": 0,
+        "stage": 10,
+        "milestone": 5,
+        "system": 42,
+        "asset": 35,
+        "task": 1394,
+        "operations": 14,
+        "requiredRelationships": 464,
+        "recommendedRelationships": 199,
+        "assetReferences": 457,
+        "relatedRelationships": 48,
+        "integrationRelationships": 37,
+        "migrationTargets": 5,
+        "maintenancePolicies": 35,
+        "productionTasks": 35,
+        "resources": 1443,
+        "technicalRequirements": 35,
+        "assetSources": 12,
+        "recurringActivities": 14
+      },
+      "maximumDepth": 8,
+      "maximumBranchWidth": 36,
+      "statusCounts": {
+        "not_started": 259,
+        "in_progress": 201,
+        "completed": 188,
+        "review": 200,
+        "testing": 215,
+        "blocked": 213,
+        "on_hold": 224
+      },
+      "serializedBytes": 3328451,
+      "searchableCharacters": 2145970,
+      "relationshipCount": 1705,
+      "actionableTaskCount": 1394,
+      "progressAnalyzedTaskCount": 1394,
+      "readinessTaskCount": 1394,
+      "layoutVisibleNodeCount": 1500,
+      "benchmarkRuns": 5,
+      "measurements": {
+        "rawPreflight": {
+          "runs": 5,
+          "minMs": 0.704,
+          "medianMs": 1.182,
+          "meanMs": 2.068,
+          "p95Ms": 6.442,
+          "maxMs": 6.442
+        },
+        "relationshipIndex": {
+          "runs": 5,
+          "minMs": 4.032,
+          "medianMs": 5.957,
+          "meanMs": 5.415,
+          "p95Ms": 6.504,
+          "maxMs": 6.504
+        },
+        "progressAnalysis": {
+          "runs": 5,
+          "minMs": 2.562,
+          "medianMs": 2.609,
+          "meanMs": 2.645,
+          "p95Ms": 2.78,
+          "maxMs": 2.78
+        },
+        "readinessAndRecommendations": {
+          "runs": 5,
+          "minMs": 8.193,
+          "medianMs": 10.507,
+          "meanMs": 15.703,
+          "p95Ms": 25.206,
+          "maxMs": 25.206
+        },
+        "layoutAllExpanded": {
+          "runs": 5,
+          "minMs": 3.28,
+          "medianMs": 3.951,
+          "meanMs": 4.236,
+          "p95Ms": 6.574,
+          "maxMs": 6.574
+        },
+        "searchDocumentBuild": {
+          "runs": 5,
+          "minMs": 232.01,
+          "medianMs": 250.287,
+          "meanMs": 276.339,
+          "p95Ms": 379.226,
+          "maxMs": 379.226
+        },
+        "searchQuery": {
+          "runs": 5,
+          "minMs": 35.886,
+          "medianMs": 40.195,
+          "meanMs": 42.362,
+          "p95Ms": 57.638,
+          "maxMs": 57.638
+        },
+        "filterEvaluation": {
+          "runs": 5,
+          "minMs": 223.093,
+          "medianMs": 224.699,
+          "meanMs": 229.595,
+          "p95Ms": 247.975,
+          "maxMs": 247.975
+        }
+      },
+      "discardedOutputBytes": 931
+    },
+    {
+      "dataset": "Mixed-2000",
+      "generationMs": 37.952,
+      "seed": 202601,
+      "requestedNodes": 2000,
+      "actualNodes": 2000,
+      "counts": {
+        "root": 0,
+        "stage": 10,
+        "milestone": 5,
+        "system": 56,
+        "asset": 47,
+        "task": 1863,
+        "operations": 19,
+        "requiredRelationships": 620,
+        "recommendedRelationships": 266,
+        "assetReferences": 616,
+        "relatedRelationships": 64,
+        "integrationRelationships": 50,
+        "migrationTargets": 5,
+        "maintenancePolicies": 47,
+        "productionTasks": 47,
+        "resources": 1929,
+        "technicalRequirements": 47,
+        "assetSources": 16,
+        "recurringActivities": 19
+      },
+      "maximumDepth": 8,
+      "maximumBranchWidth": 36,
+      "statusCounts": {
+        "not_started": 349,
+        "in_progress": 268,
+        "completed": 258,
+        "review": 271,
+        "testing": 279,
+        "blocked": 286,
+        "on_hold": 289
+      },
+      "serializedBytes": 4449287,
+      "searchableCharacters": 2871009,
+      "relationshipCount": 2116,
+      "actionableTaskCount": 1863,
+      "progressAnalyzedTaskCount": 1863,
+      "readinessTaskCount": 1863,
+      "layoutVisibleNodeCount": 2000,
+      "benchmarkRuns": 5,
+      "measurements": {
+        "rawPreflight": {
+          "runs": 5,
+          "minMs": 0.928,
+          "medianMs": 0.977,
+          "meanMs": 1.463,
+          "p95Ms": 3.371,
+          "maxMs": 3.371
+        },
+        "relationshipIndex": {
+          "runs": 5,
+          "minMs": 4.723,
+          "medianMs": 6.283,
+          "meanMs": 5.975,
+          "p95Ms": 7.353,
+          "maxMs": 7.353
+        },
+        "progressAnalysis": {
+          "runs": 5,
+          "minMs": 2.219,
+          "medianMs": 2.265,
+          "meanMs": 2.277,
+          "p95Ms": 2.357,
+          "maxMs": 2.357
+        },
+        "readinessAndRecommendations": {
+          "runs": 5,
+          "minMs": 12.19,
+          "medianMs": 13.232,
+          "meanMs": 17.916,
+          "p95Ms": 36.362,
+          "maxMs": 36.362
+        },
+        "layoutAllExpanded": {
+          "runs": 5,
+          "minMs": 3.085,
+          "medianMs": 3.198,
+          "meanMs": 3.72,
+          "p95Ms": 4.933,
+          "maxMs": 4.933
+        },
+        "searchDocumentBuild": {
+          "runs": 5,
+          "minMs": 299.918,
+          "medianMs": 314.122,
+          "meanMs": 326.479,
+          "p95Ms": 372.683,
+          "maxMs": 372.683
+        },
+        "searchQuery": {
+          "runs": 5,
+          "minMs": 47.413,
+          "medianMs": 48.669,
+          "meanMs": 50.193,
+          "p95Ms": 56.827,
+          "maxMs": 56.827
+        },
+        "filterEvaluation": {
+          "runs": 5,
+          "minMs": 296.927,
+          "medianMs": 358.062,
+          "meanMs": 350.846,
+          "p95Ms": 419.874,
+          "maxMs": 419.874
+        }
+      },
+      "discardedOutputBytes": 918
+    }
+  ]
+}
