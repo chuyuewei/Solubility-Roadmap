@@ -84,12 +84,29 @@ export const stage03: RoadmapItem = {
       "priority": "P0",
       "version": "v0.0.2",
       "keywords": [
-        "Industrial Security Door",
-        "Facility Sliding Door",
-        "Modular Corridor",
-        "Control Panel",
-        "Keycard Reader"
-      ]
+        "industrial blast door",
+        "modular facility corridor",
+        "security access panel",
+        "keycard reader prop"
+      ],
+      "dependencies": ["STG-02-01"],
+      "asset": {
+        "category": "Facility architecture / props",
+        "acquisition": ["Placeholder", "Custom", "Search"],
+        "productionTools": ["Roblox Studio", "Blender (optional)"],
+        "importFormats": ["FBX", "OBJ"],
+        "license": { "name": "To verify per candidate", "verified": false },
+        "specifications": {
+          "textureResolution": "TBD per asset tier",
+          "collision": "Simple collision; validate player clearance",
+          "pivot": "Consistent doorway center / floor datum",
+          "notes": ["Use blockout geometry until the final acquisition method is decided.", "Do not treat free marketplace assets as automatically reusable."]
+        },
+        "productionSteps": ["Collect references", "Define scale and performance budget", "Search and compare candidates", "Verify license and attribution", "Blockout or model", "Optimize geometry and textures", "Import and configure collision", "Test in a representative facility scene"],
+        "integration": ["Validate Roblox scale", "Set names and pivots", "Configure collision and material", "Test performance in Studio"],
+        "maintenance": ["Track source and version", "Review license conditions", "Replace placeholder when approved"],
+        "placeholder": true
+      }
     },
     {
       "id": "STG-03-07",

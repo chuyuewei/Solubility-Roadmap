@@ -72,24 +72,26 @@ export const stage06: RoadmapItem = {
       "version": "v0.3.0"
     },
     {
-      "id": "STG-06-08",
+      "id": "SYS-DOOR-001",
       "title": "Door System",
-      "description": "实现设施门控制与状态同步。",
+      "description": "负责门体交互、权限验证、状态同步、动画表现与异常处理。先以占位模型验证核心行为，避免正式资产阻塞原型。",
       "type": "system",
       "status": "not_started",
       "priority": "P0",
       "version": "v0.3.0",
-      "dependencies": [
-        "STG-06-04",
-        "STG-06-06",
-        "STG-04-05"
-      ],
-      "requirements": [
-        "建立统一的门注册与配置机制。",
-        "服务端管理最终的门状态。",
-        "客户端负责动画与声音表现。",
-        "验证多人同时交互的正确性。",
-        "支持后续设施封锁系统。"
+      "dependencies": ["STG-06-04", "STG-06-06", "STG-04-05"],
+      "keywords": ["Roblox server-authoritative door system", "ProximityPrompt access control", "door state replication"],
+      "requirements": ["服务端拥有最终状态并验证每次请求。", "客户端只负责输入反馈、动画与音效表现。", "异常或重复请求不得产生不同步状态。", "门配置与逻辑分离，后续可复用于不同门型。"],
+      "acceptanceCriteria": ["无权限玩家不能打开受限门。", "多人同时交互时服务端状态一致且无重复开关。", "客户端重连或延迟后能恢复正确门状态。", "可替换占位模型而不改动权限逻辑。"],
+      "children": [
+        { "id": "SYS-DOOR-STATE", "title": "State Management", "description": "建立服务端权威的门状态模型。", "type": "task", "status": "not_started", "priority": "P0", "version": "v0.3.0", "implementation": ["定义 Closed、Opening、Open、Closing、Locked 等合法状态。", "创建门配置注册与状态查询接口。", "服务端校验状态转换并处理并发请求。"], "acceptanceCriteria": ["非法状态转换会被拒绝并记录。", "重复操作不会导致状态卡死。"] },
+        { "id": "SYS-DOOR-INTERACTION", "title": "Interaction & Feedback", "description": "统一近距离交互与用户反馈。", "type": "task", "status": "not_started", "priority": "P1", "version": "v0.3.0", "dependencies": ["STG-06-04"], "implementation": ["连接通用交互框架。", "呈现可交互提示与拒绝原因。", "为动画和声音保留可替换接口。"] },
+        { "id": "SYS-DOOR-AUTH", "title": "Permission Validation", "description": "在服务器验证玩家是否有权执行门操作。", "type": "task", "status": "not_started", "priority": "P0", "version": "v0.3.0", "dependencies": ["STG-06-06"], "children": [
+          { "id": "SYS-DOOR-AUTH-CLEARANCE", "title": "Clearance Check", "description": "按门配置验证访问等级；具体等级结构待决策。", "type": "task", "status": "not_started", "priority": "P0", "version": "v0.3.0", "keywords": ["Roblox server-side permission validation", "clearance access control"] },
+          { "id": "SYS-DOOR-AUTH-OVERRIDE", "title": "Emergency Override", "description": "为未来紧急封锁或授权例外预留服务器端审计接口；规则需后续确认。", "type": "task", "status": "not_started", "priority": "P2", "version": "v0.3.0" }
+        ]},
+        { "id": "SYS-DOOR-NETWORK", "title": "Network Synchronization", "description": "同步门状态并处理延迟、重复请求与玩家离开场景。", "type": "task", "status": "not_started", "priority": "P0", "version": "v0.3.0", "dependencies": ["STG-04-05", "SYS-DOOR-STATE"] },
+        { "id": "SYS-DOOR-QA", "title": "Door System Validation", "description": "覆盖正常交互、拒绝访问、并发与网络异常测试。", "type": "task", "status": "not_started", "priority": "P1", "version": "v0.3.0", "dependencies": ["SYS-DOOR-STATE", "SYS-DOOR-AUTH", "SYS-DOOR-NETWORK"], "acceptanceCriteria": ["多人服务器测试通过。", "所有权限决策由服务端完成。", "状态可观测且出现错误时可诊断。"] }
       ]
     },
     {

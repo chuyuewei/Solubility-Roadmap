@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Hint } from "@/components/ui/tooltip";
 
 import { projectConfig } from "@/config/project";
+import { getPrimaryModifierLabel } from "@/lib/keyboard";
 
 interface HeaderProps {
   sidebarOpen: boolean;
@@ -30,7 +31,7 @@ interface HeaderProps {
 
   onHelp: () => void;
 
-  onOverview: () => void;
+  onRoadmapRoot: () => void;
 }
 
 export function Header({
@@ -41,14 +42,16 @@ export function Header({
   onSearch,
   onFullscreen,
   onHelp,
-  onOverview,
+  onRoadmapRoot,
 }: HeaderProps) {
+  const modifierLabel = getPrimaryModifierLabel();
+
   return (
     <header className="workspace-header">
       <div className="workspace-header-left">
         <Hint
           label={sidebarOpen ? "Hide sidebar" : "Show sidebar"}
-          shortcut="Ctrl B"
+          shortcut={`${modifierLabel} B`}
         >
           <Button
             size="icon"
@@ -67,10 +70,10 @@ export function Header({
         <button
           type="button"
           className="workspace-brand"
-          onClick={onOverview}
+          onClick={onRoadmapRoot}
           aria-label="Go to roadmap overview"
         >
-          <ProjectMark size={23} className="text-zinc-100" />
+          <ProjectMark size={23} className="text-foreground" />
 
           <span>{projectConfig.displayName}</span>
         </button>
@@ -97,7 +100,7 @@ export function Header({
 
           <span>Search roadmap...</span>
 
-          <kbd>Ctrl K</kbd>
+          <kbd>{modifierLabel} K</kbd>
         </button>
 
         <div className="header-divider" />

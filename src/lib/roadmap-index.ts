@@ -10,7 +10,7 @@ export const rootItem: RoadmapItem = {
   description: projectConfig.description,
   type: "root",
   status: "not_started",
-  version: projectConfig.version,
+  version: projectConfig.gameVersion,
 };
 
 /**
@@ -289,7 +289,7 @@ export function getVisibleItems(
   }
 
   for (const item of mainSequence) {
-    if (stagesOnly && item.type !== "stage") {
+    if (stagesOnly && item.type !== "stage" && item.type !== "milestone") {
       continue;
     }
 

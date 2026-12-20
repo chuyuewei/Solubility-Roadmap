@@ -30,43 +30,43 @@ const statusPresentation: Record<RoadmapStatus, StatusPresentation> = {
   not_started: {
     icon: Circle,
 
-    color: "#858692",
+    color: "var(--muted-foreground)",
   },
 
   in_progress: {
     icon: CirclePlay,
 
-    color: "#83a8ff",
+    color: "var(--accent)",
   },
 
   review: {
     icon: CircleDashed,
 
-    color: "#e7bd72",
+    color: "var(--warning)",
   },
 
   testing: {
     icon: FlaskConical,
 
-    color: "#b99af0",
+    color: "var(--system)",
   },
 
   completed: {
     icon: CircleCheck,
 
-    color: "#71cda0",
+    color: "var(--success)",
   },
 
   blocked: {
     icon: Ban,
 
-    color: "#eb8787",
+    color: "var(--destructive)",
   },
 
   on_hold: {
     icon: CirclePause,
 
-    color: "#e2a16f",
+    color: "var(--warning)",
   },
 };
 

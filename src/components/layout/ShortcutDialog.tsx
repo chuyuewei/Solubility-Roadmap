@@ -3,6 +3,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { Keyboard, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { getPrimaryModifierLabel } from "@/lib/keyboard";
 
 interface ShortcutDialogProps {
   open: boolean;
@@ -37,14 +38,15 @@ export function ShortcutDialog({
   onOpenChange,
   fullscreenSupported,
 }: ShortcutDialogProps) {
+  const modifierLabel = getPrimaryModifierLabel();
   const workspaceShortcuts: Shortcut[] = [
     {
       label: "Search roadmap",
-      keys: ["Ctrl", "K"],
+      keys: [modifierLabel, "K"],
     },
     {
       label: "Toggle sidebar",
-      keys: ["Ctrl", "B"],
+      keys: [modifierLabel, "B"],
     },
     {
       label: "Keyboard shortcuts",
@@ -121,7 +123,7 @@ export function ShortcutDialog({
           </div>
 
           <div className="slb-dialog-footer">
-            <span>On macOS, use ⌘ instead of Ctrl.</span>
+            <span>{modifierLabel === "⌘" ? "Shortcuts use the Command key on this device." : "On macOS, use ⌘ instead of Ctrl."}</span>
           </div>
         </Dialog.Content>
       </Dialog.Portal>

@@ -5,9 +5,13 @@ export const projectConfig = {
 
   title: "Development Roadmap",
 
-  version: "v0.0.0",
+  /** Game release version. Keep distinct from the roadmap website package version. */
+  gameVersion: "v0.0.0",
 
-  status: "Pre-Production",
+  /** Roadmap application version; mirrors package.json for display/diagnostics only. */
+  websiteVersion: "0.1.0",
+
+  gameStatus: "Pre-Production",
 
   platform: "Roblox",
 

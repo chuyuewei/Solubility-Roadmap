@@ -1,0 +1,89 @@
+# Decisions Log
+
+Record material decisions with date, context, chosen direction, rationale and alternatives. This is a living record; do not silently turn undecided game choices into product facts.
+
+## D-001 — Static, source-controlled roadmap
+- Date: carried forward from product brief
+- Decision: roadmap content/status/dependency truth belongs in TypeScript source and is deployed as a static site.
+- Rationale: Git review/history and straightforward Netlify deployment; no backend requirement.
+- Alternatives rejected: database, online editor, client-side authoritative task state.
+- Consequence: browser is a read-only viewer. Local storage is limited to view preferences/recent history.
+
+## D-002 — Single-project workspace, not SaaS
+- Decision: focus the application on Solubility only; no auth, user accounts, collaboration, admin, subscription, AI chat/API or generic project management.
+- Rationale: personal development tool and explicit scope.
+
+## D-003 — React Flow for canvas
+- Date: existing implementation
+- Decision: use `@xyflow/react` for viewport, node/edge rendering and minimap, with a custom computed layout.
+- Rationale: mature pan/zoom/node graph primitives while retaining source-controlled, non-editable structure.
+- Alternatives: long list / hand-built canvas; these do not meet the navigable graph requirement as directly.
+- Consequence: disable graph editing gestures; data/layout stay outside React Flow interaction persistence.
+
+## D-004 — Modular TypeScript data by stage
+- Date: existing implementation
+- Decision: stage modules feed a shared roadmap assembler and index.
+- Rationale: scale content without a monolithic file and preserve stable IDs.
+
+## D-005 — UI state may persist; roadmap state may not
+- Decision: LocalStorage is permitted only for user-interface preferences and recents, never canonical task status/content.
+- Rationale: source control remains authoritative and reviewable.
+
+## D-006 — Noindex is not access control
+- Decision: use noindex/nofollow headers/meta only as a search indexing hint; never describe the deployed site as private based on this.
+- Rationale: static hosting normally serves public assets to anyone with the URL.
+
+## D-007 — Keep current roadmap content provisional
+- Date: 2026-12-20
+- Decision: existing stage/milestone data is not considered approved formal game roadmap content. Keep decisions such as avatar rig, camera, devices, capacity, departments, entities, economy, monetization, budget and schedule open until the owner decides.
+- Rationale: product brief explicitly defers formal roadmap and lists unresolved facts; the working tree nevertheless already contains detailed draft items.
+- Alternatives: treating every existing stage record as final; rejected because it would falsely imply approval.
+
+## D-008 — Dependency links do not imply serial stage gates
+- Decision: stage sequence is a navigation/organizational spine; only explicit dependency IDs block work.
+- Rationale: independent research, placeholder assets, UI, documentation and testing can run in parallel.
+
+## D-009 — Use current declared stack before adding dependencies
+- Date: 2026-12-20
+- Decision: no new dependency was added during Phase 00 or Phase 01. Existing dependencies already include React, TypeScript, Vite, Tailwind 4, Radix packages, `@xyflow/react`, Lucide, Geist and local shadcn-style primitives.
+- Rationale: current stack covers the project foundation; avoid unnecessary dependency growth.
+
+## D-010 — Preserve compatible installed versions
+- Date: 2026-12-20
+- Decision: retain the installed React 19, Vite 6, Tailwind 4 and `@xyflow/react` 12 versions rather than upgrading during foundation setup. Use the `@xyflow/react` package/API, not legacy `reactflow` imports.
+- Rationale: the existing application imports the v12 package and builds with it; no compatibility reason for an upgrade was found.
+
+## D-011 — Type-check application and Vite configuration
+- Date: 2026-12-20
+- Decision: `npm run build` runs strict TypeScript checks for both `tsconfig.app.json` and `tsconfig.node.json` before Vite production bundling.
+- Rationale: checking only browser code could leave Vite config errors unnoticed; no check is skipped.
+
+## D-012 — Restrict preview host allow-list
+- Date: 2026-12-20
+- Decision: Vite binds to `0.0.0.0` for the hosted preview but allows the `.e2b.app` suffix rather than arbitrary hostnames.
+- Rationale: satisfy Arena preview host routing while avoiding Vite's `allowedHosts: true` broad host acceptance.
+
+## D-013 — Semantic CSS variables are the visual source of truth
+- Date: 2026-12-20
+- Decision: define color, type, spacing, radius, motion, elevation and layer tokens in `src/index.css`; map semantic colors/fonts into Tailwind 4 with `@theme inline`; feature CSS should consume variables rather than declare local hex colors.
+- Rationale: keep UI cohesive across the long-lived workspace, make tuning auditable and prevent gradual palette drift.
+- Alternatives: retain per-component hardcoded colors; rejected due to inconsistent existing near-duplicate dark values.
+
+## D-014 — Development-only design specimen
+- Date: 2026-12-20
+- Decision: expose Design System Preview only when Vite is in development and `?design-system-preview=1` is present. Load it dynamically and remove it from production output.
+- Rationale: let developers review tokens/primitives without making it product navigation or a landing page.
+
+## D-015 — Build base primitives only when useful
+- Date: 2026-12-20
+- Decision: implement token-backed Button, Input/SearchInput, Badge/Status/Priority, Separator, Progress, EmptyState, KeyboardShortcut, Dialog and reuse existing Radix Tooltip wrappers. Defer Popover, dropdown menu, standalone Tabs, Select, Scroll Area and Collapsible until a concrete feature needs them.
+- Rationale: support real workspace/preview needs without adding unused dependencies or abstractions.
+
+## D-016 — Workspace shell reuses Phase 02 system and existing modules
+- Date: 2026-12-20
+- Decision: Phase 03 keeps the existing layout, React Flow canvas and Inspector foundation, changing only scoped navigation/shortcut/status labeling and responsive details. No new dependency or visual system.
+- Rationale: preserve working behavior and avoid introducing a second application shell or premature roadmap details.
+
+## D-017 — Honest workspace status labels
+- Date: 2026-12-20
+- Decision: show only counts derived from the indexed source and current view; “Read only” is explicitly a lack of online editing, never access control. Existing source-derived progress is not a claim of approved roadmap completeness.

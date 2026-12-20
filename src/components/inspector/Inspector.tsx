@@ -47,7 +47,7 @@ import type { RoadmapItem } from "@/types/roadmap";
 
 import "@/styles/inspector.css";
 
-type InspectorTab = "overview" | "tasks" | "resources" | "related";
+export type InspectorTab = "overview" | "tasks" | "resources" | "related";
 
 type CopyResult = "id" | "link" | "error" | null;
 
@@ -65,6 +65,8 @@ interface InspectorProps {
   canGoBack: boolean;
 
   canGoForward: boolean;
+  initialTab?: InspectorTab;
+  onTabChange?: (tab: InspectorTab) => void;
 }
 
 const DEFAULT_WIDTH = 416;
@@ -115,8 +117,11 @@ export function Inspector({
   canGoBack,
 
   canGoForward,
+  initialTab = "overview",
+  onTabChange,
 }: InspectorProps) {
-  const [tab, setTab] = useState<InspectorTab>("overview");
+  const [tab, setTab] = useState<InspectorTab>(initialTab);
+  const previousItemId = useRef(item.id);
 
   const [savedWidth, setSavedWidth] = usePreference<number>(
     "inspector-width",
@@ -205,8 +210,11 @@ export function Inspector({
   ];
 
   useEffect(() => {
-    setTab("overview");
-
+    if (previousItemId.current !== item.id) {
+      previousItemId.current = item.id;
+      setTab("overview");
+      onTabChange?.("overview");
+    }
     setCopyResult(null);
   }, [item.id]);
 
@@ -437,7 +445,7 @@ export function Inspector({
               }}
             >
               {copyResult === "id" ? (
-                <Check size={15} color="#72cfa0" />
+                <Check size={15} color="var(--success)" />
               ) : (
                 <Copy size={15} />
               )}
@@ -458,7 +466,7 @@ export function Inspector({
               }}
             >
               {copyResult === "link" ? (
-                <Check size={15} color="#72cfa0" />
+                <Check size={15} color="var(--success)" />
               ) : (
                 <Link2 size={16} />
               )}
@@ -572,6 +580,7 @@ export function Inspector({
             data-active={tab === entry.id}
             onClick={() => {
               setTab(entry.id);
+              onTabChange?.(entry.id);
             }}
           >
             {entry.label}
