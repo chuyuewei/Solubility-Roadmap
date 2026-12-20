@@ -111,6 +111,15 @@ test('logical cross references and shared/reverse links never enter structural g
   assert.equal(createDependencyRelations(before.positions, 'H1-A', ['MISSING'], []).length, 0);
 });
 
+test('local branch layout contains only the focused structural subtree', () => {
+  const focused = task('DOOR-SYSTEM', [task('LOCK', [task('LOCK-TASK')]), task('HINGE')]);
+  const unrelated = task('OTHER-STAGE', [task('OTHER-SYSTEM')]);
+  const out = layoutRoadmapTree([focused], new Set(['DOOR-SYSTEM', 'LOCK']), S);
+  assert.deepEqual([...out.positions.keys()].sort(), ['DOOR-SYSTEM', 'HINGE', 'LOCK', 'LOCK-TASK'].sort());
+  assert.equal(out.positions.has(unrelated.id), false);
+  assert.ok(out.edges.every((edge) => out.positions.has(edge.source) && out.positions.has(edge.target)));
+});
+
 test('branch side assignment is invariant when descendants expand or collapse', () => {
   const stage = task('STG-STABLE-SIDES', [task('A', [task('A1', [task('A2'), task('A3')])]), task('B', [task('B1'), task('B2')]), task('C', [task('C1')]), task('D')]);
   const collapsed = layoutRoadmapTree([stage], new Set(['STG-STABLE-SIDES']), S);

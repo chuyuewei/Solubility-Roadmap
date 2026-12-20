@@ -116,6 +116,16 @@ Status vocabulary: **Implemented** = code appears present; **Verified** = check 
 - [x] Strict TypeScript and production build pass; `git diff --check` passes.
 - [ ] Browser screenshot/computed style, 100/90/68/50/25% zoom, interaction and long-title inspection — Pending Verification (no browser automation/executable available).
 
+## R03.2B — Focus Branch & Structural Navigation
+- [x] Focus Branch is view state with bounded eight-entry restoration of expansion, filters, stage-only state, selection/active, Inspector tab, prior expansion cache and viewport.
+- [x] Local layout receives one actual subtree; unrelated nodes and structural edges are absent, with original node types/IDs/data retained.
+- [x] Context menu provides details, Focus/Fit Branch, expand/collapse operations, copy ID/direct link; keyboard Escape/arrows and toolbar Focus action provide accessible/touch entry.
+- [x] Breadcrumb supports Master restore and ancestor focus; local progress counts task leaves only; global project progress remains unchanged.
+- [x] Depth menu supports Stages Only, Level 0 in Focus, Levels 1–4, Expand All, Collapse All and Custom; stage-only retains expansion state.
+- [x] External global navigation from Focus suspends and can return; dependencies remain on source item/Inspector and are not included as duplicate geometry endpoints.
+- [x] `npm run test:navigation` 3/3, `npm run test:viewport` 3/3, `npm run test:layout` 14/14; build and whitespace check passed.
+- [ ] Browser Focus/restore, context menu, filter/search, Inspector, external dependency navigation, mobile touch and visual validation — Pending; not performed.
+
 ## R03.2A — Smart Viewport & Navigation Engine
 - [x] Camera commands consolidated behind latest-request-wins controller; user pointer/wheel cancels automatic camera work.
 - [x] Initial view configured at 90%, Root/opening spine composition; no automatic full-roadmap fit; node hash links route through shared navigation.

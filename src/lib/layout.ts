@@ -37,6 +37,7 @@ interface LayoutOptions {
   expanded: ReadonlySet<string>;
   stagesOnly?: boolean;
   filter?: FilterResult;
+  focusRoot?: RoadmapItem | null;
 }
 
 export interface RoadmapLayout {
@@ -49,12 +50,14 @@ export interface RoadmapLayout {
 
 const NOOP_TOGGLE = (_id: string) => {};
 
-export function buildLayout({ expanded, stagesOnly = false, filter }: LayoutOptions): RoadmapLayout {
+export function buildLayout({ expanded, stagesOnly = false, filter, focusRoot = null }: LayoutOptions): RoadmapLayout {
   const filtering = Boolean(filter?.active);
-  const visibleIds = filtering ? filter?.visibleIds : undefined;
+  const visibleIds = filtering ? new Set(filter?.visibleIds) : undefined;
+  if (visibleIds && focusRoot) visibleIds.add(focusRoot.id);
   const allowed = (item: RoadmapItem) => !visibleIds || visibleIds.has(item.id);
-  const sequence = mainSequence.filter((item) => allowed(item) && (!stagesOnly || item.type === "stage"));
-  const effectiveExpanded = stagesOnly ? new Set<string>() : expanded;
+  const sequence = focusRoot ? [focusRoot] : mainSequence.filter((item) => allowed(item) && (!stagesOnly || item.type === "stage" || item.type === "milestone"));
+  const effectiveExpanded = stagesOnly && !focusRoot ? new Set<string>() : expanded;
+  const hideChildren = stagesOnly && !focusRoot;
 
   // RoadmapItem's immutable source objects are passed directly to the pure engine;
   // no per-render copies or stage-name/coordinate tables are generated.
@@ -66,16 +69,16 @@ export function buildLayout({ expanded, stagesOnly = false, filter }: LayoutOpti
     siblingGap: LAYOUT.rowGap,
     horizontalGap: LAYOUT.horizontalGap,
     axisX: 0,
-    startY: getNodeDimensions(rootItem.type).height + LAYOUT.mainGap,
+    startY: focusRoot ? 0 : getNodeDimensions(rootItem.type).height + LAYOUT.mainGap,
   }, {
     visibleIds,
-    hideChildren: stagesOnly,
+    hideChildren,
     getSize: (node) => getNodeDimensions((node.type ?? "task") as RoadmapType),
   });
 
   const positions = new Map(geometry.positions);
   const rootSize = getNodeDimensions(rootItem.type);
-  positions.set(rootItem.id, { x: 0, y: 0 });
+  if (!focusRoot) positions.set(rootItem.id, { x: 0, y: 0 });
   const nodes: DiagramNode[] = [];
   const structuralEdges: Edge[] = geometry.edges.map((edge) => ({
     id: edge.id,
@@ -89,7 +92,7 @@ export function buildLayout({ expanded, stagesOnly = false, filter }: LayoutOpti
     data: { kind: edge.kind, direction: edge.direction, sourceWidth: edge.sourceWidth, highlighted: false },
   }));
 
-  if (sequence.length) {
+  if (!focusRoot && sequence.length) {
     structuralEdges.push({
       id: `main:${rootItem.id}:${sequence[0].id}`,
       source: rootItem.id,
@@ -110,7 +113,7 @@ export function buildLayout({ expanded, stagesOnly = false, filter }: LayoutOpti
     const isExpanded = !stagesOnly && expanded.has(item.id) && children.length > 0;
     const context = filtering && item.id !== rootItem.id && !filter?.matchedIds.has(item.id);
     const noFilteredChildren = filtering && children.length === 0;
-    const className = ["nopan", context ? "slb-filter-context" : "", noFilteredChildren ? "slb-filter-no-children" : ""].filter(Boolean).join(" ");
+    const className = ["nopan", context ? "slb-filter-context" : "", noFilteredChildren ? "slb-filter-no-children" : "", focusRoot?.id === item.id ? "slb-focus-root" : ""].filter(Boolean).join(" ");
     const size = getNodeDimensions(item.type);
     nodes.push({
       id: item.id,
@@ -128,19 +131,21 @@ export function buildLayout({ expanded, stagesOnly = false, filter }: LayoutOpti
     if (isExpanded) for (const child of children) addNode(child);
   }
 
-  nodes.push({
-    id: rootItem.id,
-    type: "roadmap",
-    position: positions.get(rootItem.id)!,
-    width: rootSize.width,
-    height: rootSize.height,
-    draggable: false,
-    selectable: false,
-    connectable: false,
-    className: "nopan",
-    zIndex: 2,
-    data: { item: rootItem, expanded: false, visibleChildCount: 0, active: false, toggle: NOOP_TOGGLE },
-  });
+  if (!focusRoot) {
+    nodes.push({
+      id: rootItem.id,
+      type: "roadmap",
+      position: positions.get(rootItem.id)!,
+      width: rootSize.width,
+      height: rootSize.height,
+      draggable: false,
+      selectable: false,
+      connectable: false,
+      className: "nopan",
+      zIndex: 2,
+      data: { item: rootItem, expanded: false, visibleChildCount: 0, active: false, toggle: NOOP_TOGGLE },
+    });
+  }
   for (const item of sequence) addNode(item);
 
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;

@@ -129,6 +129,16 @@ This inventory is based on the current source/build, not inferred from earlier p
 - The canonical project dataset was not modified for the visual gallery. The dev-only sample gallery exists but was not visually checked or screenshotted. Existing content remains provisional, not approved production roadmap data.
 - Compact/overview styles trade secondary details for title/type/status/structure. Physical glyphs still scale with React Flow's viewport transform; semantic hiding improves information selection but cannot guarantee readable pixel font size at extreme zoom without a viewport-scaled overlay.
 
+# R03.2B — Focus Branch & Structural Navigation (2026-12-20)
+
+- Implemented Focus Branch as temporary view state, not data edits or a separate route. The canvas reuses `buildLayout`/the existing engine with one source subtree root; unrelated main-sequence nodes are omitted and actual node type/ID remains unchanged. Focus entry expands the target's immediate children and fits only visible local bounds.
+- Added bounded eight-entry FocusSnapshot history preserving expansion IDs, filters, stage-only view, active/selected IDs, Inspector tab, pre-filter expansion state and exact viewport. Nested focus restores one parent level; Back to Master restores the oldest snapshot; invalid IDs safely fall back. Global Search/Related/Inspector navigation outside focus suspends the current Focus snapshot and displays a Return to Focus action.
+- Added focus breadcrumb (Master Roadmap, ancestor navigation, truncation, local task progress), context menu for right-click node actions (details, focus/fit branch, expand/collapse, copy ID/link), and selected-node Focus Branch toolbar entry as keyboard/touch alternative.
+- Added Stages Only, Collapse All, Level 1–4, Expand All depth menu; Focus mode adds Level 0 and computes levels relative to focused node. Preset reflects exact expansion state or Custom. Stage-only hides children while retaining expansion state.
+- Branch operations mutate only the expansion Set; local progress counts unique task leaves only. Dependencies/assets remain original/global and are not pulled into local geometry. Navigating to an external dependency keeps links and offers return to the prior focus. Local layout uses only the requested subtree.
+- Verification: synthetic structural-navigation tests 3/3, viewport tests 3/3, geometry tests 14/14; production build and `git diff --check` pass. No external dependencies added.
+- Browser interaction/visual verification of context menu, focus/restore, filters/search, Inspector, branch progress and mobile touch alternative remains Pending. Full notes: `R03.2B-IMPLEMENTATION-NOTES.md`.
+
 # R03.2A — Smart Viewport & Navigation Engine (2026-12-20)
 
 - Audit found camera commands split across focus `setCenter`, Fit `fitBounds`, shortcuts, and Zoom Controls; initial `(0,0,0.9)` was followed by a hardcoded Root focus. No resize compensation existed. Navigation already funnels through `revealNode` for ancestor expansion/filter clearing, and direct links use `#node=<id>`.

@@ -8,6 +8,7 @@
     "build": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json && vite build",
     "test:layout": "node --experimental-strip-types --test tests/layout-engine.test.mjs",
     "test:viewport": "node --experimental-strip-types --test tests/viewport-controller.test.mjs",
+    "test:navigation": "node --experimental-strip-types --test tests/structural-navigation.test.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

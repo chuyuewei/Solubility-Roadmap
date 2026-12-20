@@ -14,7 +14,7 @@ import { RoadmapCanvas } from "@/components/roadmap/RoadmapCanvas";
 
 import { RoadmapSearch } from "@/components/roadmap/RoadmapSearch";
 
-import { Inspector } from "@/components/inspector/Inspector";
+import { Inspector, type InspectorTab } from "@/components/inspector/Inspector";
 
 import { ProjectOverview } from "@/components/overview/ProjectOverview";
 
@@ -33,9 +33,11 @@ import { projectConfig } from "@/config/project";
 import {
   getAllExpandableIds,
   getAncestorIds,
+  getParentItem,
   getRoadmapItem,
   getSectionId,
   getVisibleItems,
+  mainSequence,
   rootItem,
 } from "@/lib/roadmap-index";
 
@@ -46,6 +48,8 @@ import {
 } from "@/lib/roadmap-filters";
 
 import type { RoadmapItem } from "@/types/roadmap";
+import { branchExpansion, collectExpandableIds, expansionAtDepth, expansionPresetFor, isWithinBranch, localProgress, type ExpansionPreset } from "@/lib/structural-navigation";
+import type { FlowViewport } from "@/lib/viewport-controller";
 
 import "@/styles/workspace.css";
 import "@/styles/canvas.css";
@@ -53,8 +57,19 @@ import "@/styles/search.css";
 
 interface FocusRequest {
   id: string;
-
   key: number;
+}
+
+interface FocusSnapshot {
+  focusRootId: string | null;
+  expanded: string[];
+  filters: RoadmapFilters;
+  stagesOnly: boolean;
+  selectedId: string | null;
+  inspectorTab: InspectorTab;
+  active: string;
+  viewport: FlowViewport;
+  previousExpanded: string[] | null;
 }
 
 export default function App() {
@@ -97,6 +112,7 @@ export default function App() {
   );
 
   const [selected, setSelected] = useState<RoadmapItem | null>(null);
+  const [inspectorTab, setInspectorTab] = useState<InspectorTab>("overview");
 
   const [active, setActive] = useState(rootItem.id);
 
@@ -119,6 +135,13 @@ export default function App() {
   const [stagesOnly, setStagesOnly] = useState(false);
 
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
+  const [focusRootId, setFocusRootId] = useState<string | null>(null);
+  const [, setFocusHistory] = useState<FocusSnapshot[]>([]);
+  const focusHistoryRef = useRef<FocusSnapshot[]>([]);
+  const [suspendedFocus, setSuspendedFocus] = useState<FocusSnapshot | null>(null);
+  const focusViewportRef = useRef<FlowViewport>({ x: 0, y: 0, zoom: projectConfig.roadmap.defaultZoom });
+  const restoreSequence = useRef(0);
+  const [restoreViewport, setRestoreViewport] = useState<{ key: number; viewport: FlowViewport } | null>(null);
 
   const previousExpanded = useRef<Set<string> | null>(null);
 
@@ -177,15 +200,106 @@ export default function App() {
   }, [selected, rememberNode]);
 
   const requestFocus = useCallback((id: string) => {
-    setFocus((previous) => ({
-      id,
-
-      key: previous.key + 1,
-    }));
+    setFocus((previous) => ({ id, key: previous.key + 1 }));
   }, []);
+
+  const updateFocusHistory = useCallback((next: FocusSnapshot[]) => {
+    focusHistoryRef.current = next;
+    setFocusHistory(next);
+  }, []);
+
+  const captureFocusSnapshot = useCallback((viewport: FlowViewport): FocusSnapshot => ({
+    focusRootId,
+    expanded: [...expanded],
+    filters,
+    stagesOnly,
+    selectedId: selected?.id ?? null,
+    inspectorTab,
+    active,
+    viewport,
+    previousExpanded: previousExpanded.current ? [...previousExpanded.current] : null,
+  }), [focusRootId, expanded, filters, stagesOnly, selected, inspectorTab, active]);
+
+  const restoreFocusSnapshot = useCallback((snapshot: FocusSnapshot) => {
+    const validRootId = snapshot.focusRootId && getRoadmapItem(snapshot.focusRootId) ? snapshot.focusRootId : null;
+    setFocusRootId(validRootId);
+    setExpanded(new Set(snapshot.expanded.filter((id) => getRoadmapItem(id))));
+    setFilters(snapshot.filters);
+    setStagesOnly(snapshot.stagesOnly);
+    setSelected(snapshot.selectedId ? getRoadmapItem(snapshot.selectedId) ?? null : null);
+    setInspectorTab(snapshot.inspectorTab);
+    setActive(getRoadmapItem(snapshot.active) ? snapshot.active : rootItem.id);
+    previousExpanded.current = snapshot.previousExpanded ? new Set(snapshot.previousExpanded) : null;
+    focusViewportRef.current = snapshot.viewport;
+    restoreSequence.current += 1;
+    setRestoreViewport({ key: restoreSequence.current, viewport: snapshot.viewport });
+    setMobileSidebar(false);
+    setSearchOpen(false);
+  }, []);
+
+  const focusBranch = useCallback((item: RoadmapItem, viewport: FlowViewport) => {
+    if (!item.children?.length) return;
+    const snapshot = captureFocusSnapshot(viewport);
+    const previousHistory = focusHistoryRef.current;
+    const nextHistory = previousHistory.length < 8
+      ? [...previousHistory, snapshot]
+      : [previousHistory[0], ...previousHistory.slice(-6), snapshot];
+    updateFocusHistory(nextHistory);
+    const branchIds = collectExpandableIds(item);
+    setExpanded((previous) => new Set([...previous].filter((id) => branchIds.has(id)).concat(item.id)));
+    if (filterResult.active && !filterResult.visibleIds.has(item.id)) {
+      setFilters(createEmptyFilters());
+      previousExpanded.current = null;
+    }
+    setStagesOnly(false);
+    setFocusRootId(item.id);
+    setSuspendedFocus(null);
+    setSelected(null);
+    setActive(item.id);
+    setMobileSidebar(false);
+    setSearchOpen(false);
+  }, [captureFocusSnapshot, updateFocusHistory, filterResult]);
+
+  const restoreFocusStack = useCallback((all = false) => {
+    const stack = focusHistoryRef.current;
+    if (!stack.length) return;
+    const index = all ? 0 : stack.length - 1;
+    const snapshot = stack[index];
+    updateFocusHistory(all ? [] : stack.slice(0, index));
+    setSuspendedFocus(null);
+    restoreFocusSnapshot(snapshot);
+  }, [restoreFocusSnapshot, updateFocusHistory]);
+
+  const returnToSuspendedFocus = useCallback(() => {
+    if (!suspendedFocus) return;
+    const snapshot = suspendedFocus;
+    setSuspendedFocus(null);
+    restoreFocusSnapshot(snapshot);
+  }, [suspendedFocus, restoreFocusSnapshot]);
+
+  const applyExpansionPreset = useCallback((preset: ExpansionPreset) => {
+    const focused = focusRootId ? getRoadmapItem(focusRootId) ?? null : null;
+    if (preset === "custom") return;
+    if (preset === "collapse") { setStagesOnly(false); setExpanded(new Set()); return; }
+    if (preset === "stages") {
+      setStagesOnly(true);
+      return;
+    }
+    setStagesOnly(false);
+    if (preset === "all") {
+      setExpanded(focused ? collectExpandableIds(focused) : getAllExpandableIds());
+      return;
+    }
+    const depth = typeof preset === "number" ? preset : 0;
+    setExpanded(expansionAtDepth(depth, focused ? [focused] : mainSequence));
+  }, [focusRootId]);
 
   const revealNode = useCallback(
     (item: RoadmapItem) => {
+      if (focusRootId && !isWithinBranch(item.id, focusRootId)) {
+        setSuspendedFocus(captureFocusSnapshot(focusViewportRef.current));
+        setFocusRootId(null);
+      }
       const ancestors = getAncestorIds(item.id);
 
       const outsideFilter =
@@ -221,7 +335,7 @@ export default function App() {
 
       requestFocus(item.id);
     },
-    [filterResult, requestFocus],
+    [filterResult, requestFocus, focusRootId, captureFocusSnapshot],
   );
 
   const {
@@ -270,6 +384,8 @@ export default function App() {
   }, [clearNavigation]);
 
   const goToRoadmapRoot = useCallback(() => {
+    if (focusRootId && focusHistoryRef.current.length) { restoreFocusStack(true); return; }
+    if (suspendedFocus) { setSuspendedFocus(null); updateFocusHistory([]); }
     setSelected(null);
     setActive(rootItem.id);
     setMobileSidebar(false);
@@ -282,7 +398,7 @@ export default function App() {
     }
     clearNavigation();
     requestFocus(rootItem.id);
-  }, [clearNavigation, filterResult.active, requestFocus]);
+  }, [clearNavigation, filterResult.active, requestFocus, focusRootId, suspendedFocus, restoreFocusStack, updateFocusHistory]);
 
   const openProjectOverview = useCallback(() => {
     setOverviewOpen(true);
@@ -344,6 +460,18 @@ export default function App() {
     [selected, recordNode],
   );
 
+  const operateBranch = useCallback((item: RoadmapItem, action: "expand-children" | "expand-all" | "collapse" | "collapse-others") => {
+    setStagesOnly(false);
+    if (action === "collapse" && active !== item.id && isWithinBranch(active, item.id)) {
+      setActive(item.id);
+      if (selected) { setSelected(item); recordNode(item); }
+    } else if (action === "collapse-others" && !isWithinBranch(active, item.id)) {
+      setActive(item.id);
+      if (selected) { setSelected(item); recordNode(item); }
+    }
+    setExpanded((previous) => branchExpansion(previous, item, action));
+  }, [active, selected, recordNode]);
+
   const toggleNode = useCallback(
     (id: string) => {
       if (filterResult.active && !filterResult.expandedIds.has(id)) {
@@ -381,19 +509,14 @@ export default function App() {
 
   const expandAll = useCallback(() => {
     setStagesOnly(false);
-
-    setExpanded(
-      filterResult.active
-        ? new Set(filterResult.expandedIds)
-        : getAllExpandableIds(),
-    );
-  }, [filterResult]);
+    const focused = focusRootId ? getRoadmapItem(focusRootId) : null;
+    setExpanded(focused ? collectExpandableIds(focused) : filterResult.active ? new Set(filterResult.expandedIds) : getAllExpandableIds());
+  }, [filterResult, focusRootId]);
 
   const collapseAll = useCallback(() => {
     setStagesOnly(false);
-
     setExpanded(new Set());
-
+    if (focusRootId) return;
     const section = getRoadmapItem(getSectionId(active));
 
     if (section) {
@@ -401,7 +524,7 @@ export default function App() {
 
       requestFocus(section.id);
     }
-  }, [active, selectVisibleParent, requestFocus]);
+  }, [active, selectVisibleParent, requestFocus, focusRootId]);
 
   const toggleStagesOnly = useCallback(() => {
     if (stagesOnly) {
@@ -515,20 +638,32 @@ export default function App() {
     setDependencies((previous) => !previous);
   }, [setDependencies]);
 
-  const visibleCount = useMemo(() => {
-    const visible = getVisibleItems(
-      expanded,
-
-      stagesOnly,
-    );
-
-    if (!filterResult.active) {
-      return visible.length;
+  const focusRoot = focusRootId ? getRoadmapItem(focusRootId) ?? null : null;
+  useEffect(() => {
+    if (focusRootId && !focusRoot) {
+      if (focusHistoryRef.current.length) restoreFocusStack(true);
+      else setFocusRootId(null);
     }
+  }, [focusRootId, focusRoot, restoreFocusStack]);
+  const focusTrail = useMemo(() => focusRoot ? [...getAncestorIds(focusRoot.id).map((id) => getRoadmapItem(id)).filter((item): item is RoadmapItem => Boolean(item && item.type !== "root")), focusRoot] : [], [focusRoot]);
+  const focusProgress = useMemo(() => focusRoot ? localProgress(focusRoot) : null, [focusRoot]);
+  const expansionPreset = useMemo(() => expansionPresetFor(expanded, focusRoot, stagesOnly), [expanded, focusRoot, stagesOnly]);
 
-    return visible.filter((item) => filterResult.visibleIds.has(item.id))
-      .length;
-  }, [expanded, stagesOnly, filterResult]);
+  const visibleCount = useMemo(() => {
+    if (focusRoot) {
+      let count = 0;
+      const visit = (item: RoadmapItem) => {
+        if (filterResult.active && !filterResult.visibleIds.has(item.id) && item.id !== focusRoot.id) return;
+        count++;
+        if (expanded.has(item.id)) for (const child of item.children ?? []) visit(child);
+      };
+      visit(focusRoot);
+      return count;
+    }
+    const visible = getVisibleItems(expanded, stagesOnly);
+    if (!filterResult.active) return visible.length;
+    return visible.filter((item) => filterResult.visibleIds.has(item.id)).length;
+  }, [focusRoot, expanded, stagesOnly, filterResult]);
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -589,15 +724,12 @@ export default function App() {
       }
 
       if (event.key === "Escape") {
-        if (mobileSidebar) {
-          setMobileSidebar(false);
-
-          return;
-        }
-
-        if (selected) {
-          closeInspector();
-        }
+        if (document.querySelector(".slb-node-context-menu") || (document.activeElement as HTMLElement | null)?.closest("[role=menu]")) return;
+        if (mobileSidebar) { setMobileSidebar(false); return; }
+        if (selected) { closeInspector(); return; }
+        if (focusRootId) { restoreFocusStack(false); return; }
+        if (suspendedFocus) { returnToSuspendedFocus(); return; }
+        if (focusHistoryRef.current.length) restoreFocusStack(false);
       }
     }
 
@@ -638,6 +770,10 @@ export default function App() {
     selected,
 
     closeInspector,
+    focusRootId,
+    suspendedFocus,
+    restoreFocusStack,
+    returnToSuspendedFocus,
   ]);
 
   return (
@@ -679,6 +815,12 @@ export default function App() {
             <RoadmapCanvas
               expanded={expanded}
               active={active}
+              focusRoot={focusRoot}
+              focusTrail={focusTrail}
+              focusProgress={focusProgress}
+              expansionPreset={expansionPreset}
+              suspendedFocusTitle={suspendedFocus?.focusRootId ? getRoadmapItem(suspendedFocus.focusRootId)?.title ?? null : null}
+              restoreViewport={restoreViewport}
               focusId={focus.id}
               focusKey={focus.key}
               grid={grid}
@@ -691,6 +833,12 @@ export default function App() {
               onFiltersOpen={setFiltersOpen}
               onApplyFilters={applyFilters}
               onToggle={toggleNode}
+              onFocusBranch={focusBranch}
+              onExitFocus={() => restoreFocusStack(true)}
+              onReturnFocus={returnToSuspendedFocus}
+              onExpansionPreset={applyExpansionPreset}
+              onBranchOperation={operateBranch}
+              onViewportChange={(viewport) => { focusViewportRef.current = viewport; }}
               onInspect={inspectNode}
               onGrid={toggleGrid}
               onMinimap={toggleMinimap}
@@ -710,6 +858,8 @@ export default function App() {
                 onForward={goForward}
                 canGoBack={canGoBack}
                 canGoForward={canGoForward}
+                initialTab={inspectorTab}
+                onTabChange={setInspectorTab}
               />
             )}
           </main>

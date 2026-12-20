@@ -756,6 +756,7 @@
 .slb-roadmap-canvas .diagram-node.node-milestone { border-color: color-mix(in srgb, var(--milestone) 42%, #303038); background: #151519; }
 .slb-roadmap-canvas .diagram-node.node-operations { border-color: color-mix(in srgb, var(--warning) 38%, #303038); }
 .slb-roadmap-canvas .diagram-node[data-active="true"] { border-color: #91adfa; background: #191a20; box-shadow: 0 0 0 1px color-mix(in srgb, #91adfa 38%, transparent), 0 5px 14px rgb(0 0 0 / 22%); }
+.slb-roadmap-canvas .react-flow__node.slb-focus-root .diagram-node { border-width: 2px; box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 24%, transparent), 0 8px 24px rgb(0 0 0 / 30%); }
 .slb-roadmap-canvas .diagram-node[data-current="true"] { border-top: 2px solid var(--accent); }
 .slb-roadmap-canvas .diagram-node[data-status="completed"] .node-type-label { color: var(--success); }
 .slb-roadmap-canvas .diagram-node[data-status="blocked"] { border-left: 2px solid var(--destructive); }
@@ -854,3 +855,24 @@
 /* Click behavior is owned by React Flow's node callback; the button remains the keyboard target. */
 .slb-roadmap-canvas .node-main { cursor: pointer; }
 .slb-roadmap-canvas .node-main:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -4px; }
+.slb-focus-breadcrumb { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; max-width: min(58vw, 720px); color: var(--muted-foreground); font-size: 12px; line-height: 18px; }
+.slb-focus-breadcrumb button { padding: 0; border: 0; color: var(--text-secondary); background: transparent; cursor: pointer; pointer-events: auto; }
+.slb-focus-breadcrumb button:hover { color: var(--foreground); text-decoration: underline; }
+.slb-focus-breadcrumb strong { overflow: hidden; max-width: min(28vw, 260px); color: var(--foreground); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.slb-breadcrumb-part { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
+.slb-breadcrumb-ellipsis { cursor: help; }
+.slb-return-focus { align-self: flex-start; padding: 0; border: 0; color: var(--accent); background: transparent; font-size: 10px; cursor: pointer; pointer-events: auto; }
+.slb-view-depth-control { display: flex; align-items: center; gap: 6px; padding: 4px 7px; border: 1px solid var(--border); border-radius: 6px; color: var(--muted-foreground); background: color-mix(in srgb, var(--surface) 92%, transparent); font-size: 10px; pointer-events: auto; }
+.slb-view-depth-control select { max-width: 104px; border: 0; outline: none; color: var(--foreground); background: transparent; font: inherit; cursor: pointer; }
+.slb-node-context-menu { position: fixed; z-index: 60; display: flex; flex-direction: column; min-width: 224px; max-width: 264px; padding: 5px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface); box-shadow: 0 12px 36px rgb(0 0 0 / 38%); color: var(--foreground); }
+.slb-node-context-menu button { display: flex; width: 100%; min-height: 30px; align-items: center; padding: 5px 9px; border: 0; border-radius: 5px; color: var(--text-secondary); background: transparent; text-align: left; font-size: 11px; cursor: pointer; }
+.slb-node-context-menu button:hover,.slb-node-context-menu button:focus-visible { outline: none; color: var(--foreground); background: var(--muted); }
+.slb-node-context-heading { overflow: hidden; padding: 7px 9px 5px; color: var(--muted-foreground); font-size: 10px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.slb-node-context-separator { height: 1px; margin: 4px 7px; background: var(--border); }
+.slb-canvas-actions { pointer-events: auto; }
+@media (max-width: 700px) {
+  .slb-canvas-top { left: 10px; right: 10px; gap: 8px; }
+  .slb-focus-breadcrumb { max-width: 55vw; font-size: 10px; }
+  .slb-view-depth-control > span { display: none; }
+  .slb-view-depth-control select { max-width: 82px; }
+}

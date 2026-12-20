@@ -1,4 +1,6 @@
-export type ViewportRequestKind = "initial" | "navigation" | "fit" | "compensation" | "zoom" | "resize";
+export interface FlowViewport { x: number; y: number; zoom: number }
+
+export type ViewportRequestKind = "initial" | "navigation" | "fit" | "compensation" | "zoom" | "resize" | "restore";
 
 export interface ViewportRequest {
   id: number;
@@ -14,6 +16,7 @@ const PRIORITY: Record<ViewportRequestKind, number> = {
   zoom: 3,
   fit: 4,
   navigation: 5,
+  restore: 6,
 };
 
 /** Latest-request-wins arbiter. Pan/zoom input can invalidate outstanding camera work. */

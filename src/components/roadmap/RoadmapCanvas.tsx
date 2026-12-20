@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 
 import {
   Background,
@@ -20,9 +20,11 @@ import { RoadmapFilters } from "@/components/roadmap/RoadmapFilters";
 
 import { buildLayout, decorateLayout, LAYOUT } from "@/lib/layout";
 import { getNodeDisplayMode, type NodeDisplayMode } from "@/lib/node-presentation";
-import { clampZoom, ViewportController, type ViewportRequestKind } from "@/lib/viewport-controller";
+import { clampZoom, ViewportController, type FlowViewport, type ViewportRequestKind } from "@/lib/viewport-controller";
 
-import { roadmapIndex } from "@/lib/roadmap-index";
+import { getRoadmapItem, roadmapIndex } from "@/lib/roadmap-index";
+import { collectBranchIds, collectExpandableIds } from "@/lib/structural-navigation";
+import { getNodeDirectLink } from "@/hooks/useInspectorNavigation";
 
 import { projectConfig } from "@/config/project";
 
@@ -32,6 +34,7 @@ import type {
 } from "@/lib/roadmap-filters";
 
 import type { RoadmapItem } from "@/types/roadmap";
+import type { ExpansionPreset } from "@/lib/structural-navigation";
 
 const nodeTypes = {
   roadmap: RoadmapNode,
@@ -41,10 +44,19 @@ const edgeTypes = {
   roadmapEdge: RoadmapEdge,
 };
 
+interface NodeContextMenuState { item: RoadmapItem; x: number; y: number }
+
 interface RoadmapCanvasProps {
   expanded: Set<string>;
 
   active: string;
+
+  focusRoot: RoadmapItem | null;
+  focusTrail: RoadmapItem[];
+  focusProgress: { completed: number; total: number; percentage: number } | null;
+  expansionPreset: ExpansionPreset;
+  suspendedFocusTitle: string | null;
+  restoreViewport: { key: number; viewport: FlowViewport } | null;
 
   focusId: string;
 
@@ -69,6 +81,12 @@ interface RoadmapCanvasProps {
   onApplyFilters: (filters: FilterValues) => void;
 
   onToggle: (id: string, screenPoint?: { x: number; y: number }) => void;
+  onFocusBranch: (item: RoadmapItem, viewport: FlowViewport) => void;
+  onExitFocus: () => void;
+  onReturnFocus: () => void;
+  onExpansionPreset: (preset: ExpansionPreset) => void;
+  onBranchOperation: (item: RoadmapItem, action: "expand-children" | "expand-all" | "collapse" | "collapse-others") => void;
+  onViewportChange: (viewport: FlowViewport) => void;
 
   onInspect: (item: RoadmapItem) => void;
 
@@ -222,9 +240,13 @@ function minimapColor(node: Node) {
 
 export function RoadmapCanvas({
   expanded,
-
   active,
-
+  focusRoot,
+  focusTrail,
+  focusProgress,
+  expansionPreset,
+  suspendedFocusTitle,
+  restoreViewport,
   focusId,
 
   focusKey,
@@ -248,7 +270,12 @@ export function RoadmapCanvas({
   onApplyFilters,
 
   onToggle,
-
+  onFocusBranch,
+  onExitFocus,
+  onReturnFocus,
+  onExpansionPreset,
+  onBranchOperation,
+  onViewportChange,
   onInspect,
 
   onGrid,
@@ -289,18 +316,22 @@ export function RoadmapCanvas({
   const activeForResize = useRef(active);
   const layoutForResize = useRef<ReturnType<typeof buildLayout> | null>(null);
   const [displayMode, setDisplayMode] = useState<NodeDisplayMode>(() => getNodeDisplayMode(projectConfig.roadmap.defaultZoom));
+  const [contextMenu, setContextMenu] = useState<NodeContextMenuState | null>(null);
+  const contextMenuRef = useRef<HTMLDivElement | null>(null);
   const lastCssZoom = useRef<number>(projectConfig.roadmap.defaultZoom);
-  const handleMove = useCallback((_: unknown, viewport: { zoom: number }) => {
+  const handleMove = useCallback((_: unknown, viewport: FlowViewport) => {
+    if (focusRoot) onViewportChange(viewport);
     if (!Number.isFinite(viewport.zoom) || Math.abs(viewport.zoom - lastCssZoom.current) < 0.01) return;
     lastCssZoom.current = viewport.zoom;
     const scale = viewport.zoom >= 0.85 ? 1 : viewport.zoom >= 0.55 ? Math.min(1.3, 0.72 / viewport.zoom) : viewport.zoom >= 0.25 ? Math.min(3, 1 / (viewport.zoom * 1.45)) : Math.min(6, 1 / viewport.zoom);
     document.querySelector<HTMLElement>(".slb-roadmap-canvas")?.style.setProperty("--semantic-text-scale", String(scale));
-  }, []);
-  const handleMoveEnd = useCallback((_: unknown, viewport: { zoom: number }) => {
+  }, [focusRoot, onViewportChange]);
+  const handleMoveEnd = useCallback((_: unknown, viewport: FlowViewport) => {
     const next = getNodeDisplayMode(viewport.zoom, displayMode);
     setDisplayMode((current) => current === next ? current : next);
+    if (focusRoot) onViewportChange(viewport);
     controller.current.cancel();
-  }, [displayMode]);
+  }, [displayMode, focusRoot, onViewportChange]);
   const requestCamera = useCallback((kind: ViewportRequestKind, operation: () => unknown) => {
     const request = controller.current.request(kind);
     if (!request.accepted) return undefined;
@@ -325,8 +356,9 @@ export function RoadmapCanvas({
       expanded,
       stagesOnly,
       filter: filterResult,
+      focusRoot,
     }),
-    [expanded, stagesOnly, filterResult],
+    [expanded, stagesOnly, filterResult, focusRoot],
   );
 
   activeForResize.current = active;
@@ -340,6 +372,46 @@ export function RoadmapCanvas({
     controller.current.cancel();
     onToggle(id);
   }, [getViewport, layout.positions, onToggle]);
+
+  const focusItem = focusRoot;
+  const focusItemHandler = useCallback((item: RoadmapItem) => { if (item.id !== focusRoot?.id) onFocusBranch(item, getViewport()); }, [focusRoot, onFocusBranch, getViewport]);
+  const focusCurrentHandler = useCallback(() => { if (focusItem?.children?.length) focusItemHandler(focusItem); }, [focusItem, focusItemHandler]);
+  const fitBranch = useCallback((item: RoadmapItem) => {
+    const ids = collectBranchIds(item);
+    const nodes = layout.nodes.filter((node) => ids.has(node.id));
+    if (!nodes.length) return;
+    const left = Math.min(...nodes.map((node) => node.position.x));
+    const top = Math.min(...nodes.map((node) => node.position.y));
+    const right = Math.max(...nodes.map((node) => node.position.x + (node.width ?? LAYOUT.nodeWidth)));
+    const bottom = Math.max(...nodes.map((node) => node.position.y + (node.height ?? LAYOUT.nodeHeight)));
+    requestCamera("fit", () => fitBounds({ x: left, y: top, width: Math.max(1, right - left), height: Math.max(1, bottom - top) }, { padding: 0.2, duration: reducedMotion() ? 0 : 300 }));
+  }, [layout.nodes, fitBounds, requestCamera]);
+  const handleNodeContextMenu = useCallback((event: ReactMouseEvent, node: DiagramNode) => {
+    event.preventDefault();
+    const padding = 8;
+    setContextMenu({ item: node.data.item, x: Math.max(padding, Math.min(event.clientX, window.innerWidth - 250 - padding)), y: Math.max(padding, Math.min(event.clientY, window.innerHeight - 380 - padding)) });
+  }, []);
+  const runMenuAction = useCallback((action: () => void) => { setContextMenu(null); action(); }, []);
+  const contextBranchIds = contextMenu ? collectBranchIds(contextMenu.item) : new Set<string>();
+  const contextBranchExpanded = [...expanded].some((id) => contextBranchIds.has(id));
+  useEffect(() => {
+    if (!contextMenu) return;
+    contextMenuRef.current?.querySelector<HTMLButtonElement>("button")?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") { event.preventDefault(); setContextMenu(null); return; }
+      if (event.key !== "ArrowDown" && event.key !== "ArrowUp" && event.key !== "Home" && event.key !== "End") return;
+      const buttons = [...(contextMenuRef.current?.querySelectorAll<HTMLButtonElement>("button") ?? [])];
+      const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
+      const next = event.key === "Home" ? 0 : event.key === "End" ? buttons.length - 1 : (index + (event.key === "ArrowDown" ? 1 : -1) + buttons.length) % buttons.length;
+      event.preventDefault(); buttons[next]?.focus();
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      if (!contextMenuRef.current?.contains(event.target as globalThis.Node)) setContextMenu(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("pointerdown", onPointerDown, true);
+    return () => { window.removeEventListener("keydown", onKeyDown); window.removeEventListener("pointerdown", onPointerDown, true); };
+  }, [contextMenu]);
 
   const decorated = useMemo(() => decorateLayout(layout, active, dependencies, handleToggleWithAnchor), [layout, active, dependencies, handleToggleWithAnchor]);
   const animatedNodes = useAnimatedLayout(decorated.nodes);
@@ -358,6 +430,20 @@ export function RoadmapCanvas({
   }, [layout.positions, requestCamera, setViewport]);
 
   const target = layout.positions.get(focusId);
+  const priorFocusRoot = useRef<string | null>(focusRoot?.id ?? null);
+
+  useEffect(() => {
+    const previous = priorFocusRoot.current;
+    priorFocusRoot.current = focusRoot?.id ?? null;
+    if (!focusRoot || previous === focusRoot.id || !viewportInitialized || !layout.nodes.length) return;
+    requestCamera("fit", () => fitBounds(layout.bounds, { padding: 0.18, duration: reducedMotion() ? 0 : 280 }));
+  }, [focusRoot, viewportInitialized, layout.nodes.length, layout.bounds, fitBounds, requestCamera]);
+
+  useEffect(() => {
+    if (!restoreViewport) return;
+    const frame = requestAnimationFrame(() => requestCamera("restore", () => setViewport(restoreViewport.viewport, { duration: reducedMotion() ? 0 : 220 })));
+    return () => cancelAnimationFrame(frame);
+  }, [restoreViewport?.key, restoreViewport, requestCamera, setViewport]);
 
   useEffect(() => {
     const section = document.querySelector<HTMLElement>(".slb-roadmap-canvas");
@@ -452,9 +538,9 @@ export function RoadmapCanvas({
     return () => cancelAnimationFrame(frame);
   }, [viewportInitialized, focusId, focusKey, target, layout.nodes, handleFitView, setCenter, getViewport, requestCamera]);
 
-  const expandableCount = filterResult.active
-    ? filterResult.expandedIds.size
-    : roadmapIndex.expandableIds.size;
+  const expandableCount = focusRoot
+    ? collectExpandableIds(focusRoot).size
+    : filterResult.active ? filterResult.expandedIds.size : roadmapIndex.expandableIds.size;
 
   return (
     <section
@@ -462,12 +548,14 @@ export function RoadmapCanvas({
       aria-label="Development roadmap canvas"
       onPointerDownCapture={handleCanvasPointer}
       onWheelCapture={handleCanvasWheel}
+      onClickCapture={(event) => { if (contextMenu && !contextMenuRef.current?.contains(event.target as globalThis.Node)) setContextMenu(null); }}
     >
       <NodeDisplayModeContext.Provider value={displayMode}>
       <ReactFlow<DiagramNode>
         nodes={animatedNodes}
         edges={decorated.edges}
         onNodeClick={handleNodeClick}
+        onNodeContextMenu={handleNodeContextMenu}
         onMove={handleMove}
         onMoveEnd={handleMoveEnd}
         nodeTypes={nodeTypes}
@@ -543,6 +631,17 @@ export function RoadmapCanvas({
         onToggleStagesOnly={onStagesOnly}
         onCurrentStage={onCurrentStage}
         onFitView={handleFitView}
+        focusTrail={focusTrail}
+        focusProgress={focusProgress}
+        expansionPreset={expansionPreset}
+        focusActive={Boolean(focusRoot)}
+        suspendedFocusTitle={suspendedFocusTitle}
+        currentItem={getRoadmapItem(active) ?? null}
+        onExitFocus={onExitFocus}
+        onReturnFocus={onReturnFocus}
+        onFocusAncestor={focusItemHandler}
+        onFocusCurrent={focusCurrentHandler}
+        onExpansionPreset={onExpansionPreset}
         onZoomIn={handleZoomIn}
         onZoomOut={handleZoomOut}
         onZoomReset={handleZoomReset}
@@ -558,12 +657,33 @@ export function RoadmapCanvas({
       {filterResult.active && (
         <div className="slb-filter-summary" role="status">
           <span className="slb-filter-summary-dot" />
-
-          {filterResult.count === 0
-            ? "No matching nodes"
-            : `${filterResult.count} matching nodes`}
+          {filterResult.count === 0 ? "No matching nodes" : `${filterResult.count} matching nodes`}
         </div>
       )}
+
+      {contextMenu && <div
+        ref={contextMenuRef}
+        className="slb-node-context-menu"
+        role="menu"
+        aria-label={`${contextMenu.item.title} actions`}
+        style={{ left: contextMenu.x, top: contextMenu.y }}
+        onContextMenu={(event) => event.preventDefault()}
+      >
+        <div className="slb-node-context-heading">{contextMenu.item.title}</div>
+        <button role="menuitem" type="button" onClick={() => runMenuAction(() => onInspect(contextMenu.item))}>Open Details</button>
+        {contextMenu.item.children?.length ? <>
+          {contextMenu.item.id !== focusRoot?.id && <button role="menuitem" type="button" onClick={() => runMenuAction(() => focusItemHandler(contextMenu.item))}>Focus Branch</button>}
+          <button role="menuitem" type="button" onClick={() => runMenuAction(() => fitBranch(contextMenu.item))}>Fit Branch</button>
+          <div className="slb-node-context-separator" />
+          <button role="menuitem" type="button" onClick={() => runMenuAction(() => onBranchOperation(contextMenu.item, "expand-children"))}>Expand Children</button>
+          <button role="menuitem" type="button" onClick={() => runMenuAction(() => onBranchOperation(contextMenu.item, "expand-all"))}>Expand All Descendants</button>
+          {contextBranchExpanded && <button role="menuitem" type="button" onClick={() => runMenuAction(() => onBranchOperation(contextMenu.item, "collapse"))}>Collapse Branch</button>}
+          {expanded.size > 0 && <button role="menuitem" type="button" onClick={() => runMenuAction(() => onBranchOperation(contextMenu.item, "collapse-others"))}>Collapse Other Branches</button>}
+        </> : <button role="menuitem" type="button" onClick={() => runMenuAction(() => fitBranch(contextMenu.item))}>Center Node</button>}
+        <div className="slb-node-context-separator" />
+        <button role="menuitem" type="button" onClick={() => runMenuAction(() => { void navigator.clipboard?.writeText(contextMenu.item.id).catch(() => {}); })}>Copy Node ID</button>
+        <button role="menuitem" type="button" onClick={() => runMenuAction(() => { void navigator.clipboard?.writeText(getNodeDirectLink(contextMenu.item.id)).catch(() => {}); })}>Copy Direct Link</button>
+      </div>}
     </section>
   );
 }

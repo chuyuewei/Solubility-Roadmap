@@ -17,6 +17,8 @@ import {
 import type { LucideIcon } from "lucide-react";
 
 import { Hint } from "@/components/ui/tooltip";
+import type { RoadmapItem } from "@/types/roadmap";
+import type { ExpansionPreset } from "@/lib/structural-navigation";
 
 import { projectConfig } from "@/config/project";
 
@@ -25,6 +27,17 @@ interface CanvasControlsProps {
   onZoomIn: () => void;
   onZoomOut: () => void;
   onZoomReset: () => void;
+  focusTrail: RoadmapItem[];
+  focusProgress: { completed: number; total: number; percentage: number } | null;
+  expansionPreset: ExpansionPreset;
+  focusActive: boolean;
+  suspendedFocusTitle: string | null;
+  currentItem: RoadmapItem | null;
+  onExitFocus: () => void;
+  onReturnFocus: () => void;
+  onFocusAncestor: (item: RoadmapItem) => void;
+  onFocusCurrent: () => void;
+  onExpansionPreset: (preset: ExpansionPreset) => void;
   minimap: boolean;
   dependencies: boolean;
   stagesOnly: boolean;
@@ -152,29 +165,64 @@ export function CanvasControls({
   onZoomIn,
   onZoomOut,
   onZoomReset,
+  focusTrail,
+  focusProgress,
+  expansionPreset,
+  focusActive,
+  suspendedFocusTitle,
+  currentItem,
+  onExitFocus,
+  onReturnFocus,
+  onFocusAncestor,
+  onFocusCurrent,
+  onExpansionPreset,
 }: CanvasControlsProps) {
   return (
     <>
       <div className="slb-canvas-top">
         <div className="slb-canvas-heading">
-          <div className="slb-canvas-title">
-            <GitBranch size={15} strokeWidth={1.7} />
-
-            <span>Master Roadmap</span>
-          </div>
-
+          {focusActive ? (
+            <nav className="slb-focus-breadcrumb" aria-label="Roadmap location">
+              <button type="button" onClick={onExitFocus} aria-label="Back to Master Roadmap">Master Roadmap</button>
+              {focusTrail.length > 3 && <><span aria-hidden="true">/</span><span className="slb-breadcrumb-ellipsis" title={focusTrail.slice(0, -2).map((item) => item.title).join(" / ")}>…</span></>}
+              {(focusTrail.length > 3 ? focusTrail.slice(-2) : focusTrail).map((item, index, visible) => (
+                <span className="slb-breadcrumb-part" key={item.id}>
+                  <span aria-hidden="true">/</span>
+                  {index === visible.length - 1 ? <strong aria-current="page">{item.title}</strong> : <button type="button" onClick={() => onFocusAncestor(item)} title={`Focus ${item.title}`}>{item.title}</button>}
+                </span>
+              ))}
+            </nav>
+          ) : (
+            <div className="slb-canvas-title"><GitBranch size={15} strokeWidth={1.7} /><span>Master Roadmap</span></div>
+          )}
           <div className="slb-canvas-subtitle">
-            {stagesOnly ? "Main stages only" : "Development overview"}
+            {focusActive && focusProgress
+              ? `${focusProgress.completed} / ${focusProgress.total} Tasks Completed · ${focusProgress.percentage}% local branch progress`
+              : stagesOnly ? "Main stages only" : "Development overview"}
           </div>
+          {suspendedFocusTitle && !focusActive && <button type="button" className="slb-return-focus" onClick={onReturnFocus}>Return to {suspendedFocusTitle}</button>}
         </div>
 
         <div className="slb-canvas-actions">
+          <label className="slb-view-depth-control">
+            <span>View depth</span>
+            <select aria-label="Roadmap view depth" value={expansionPreset === "custom" ? "custom" : String(expansionPreset)} onChange={(event) => {
+              const value = event.currentTarget.value;
+              onExpansionPreset(value === "stages" ? "stages" : value === "collapse" ? "collapse" : value === "all" ? "all" : value === "custom" ? "custom" : Number(value) as ExpansionPreset);
+            }}>
+              {focusActive ? <option value="0">Level 0</option> : <><option value="stages">Stages Only</option><option value="collapse">Collapse All</option></>}
+              {[1, 2, 3, 4].map((level) => <option value={String(level)} key={level}>Level {level}</option>)}
+              <option value="all">Expand All</option>
+              {expansionPreset === "custom" && <option value="custom" disabled>Custom</option>}
+            </select>
+          </label>
           <div className="slb-canvas-group">
             <CanvasButton
               label="Focus current stage"
               icon={Crosshair}
               onClick={onCurrentStage}
             />
+            {currentItem?.children?.length && (!focusActive || focusTrail.at(-1)?.id !== currentItem.id) ? <CanvasButton label={`Focus branch: ${currentItem.title}`} icon={GitBranch} onClick={onFocusCurrent} /> : null}
 
             <div className="slb-canvas-divider" />
 
@@ -192,12 +240,12 @@ export function CanvasControls({
               onClick={onCollapseAll}
             />
 
-            <CanvasButton
+            {!focusActive && <CanvasButton
               label="Show main stages only"
               icon={Layers3}
               active={stagesOnly}
               onClick={onToggleStagesOnly}
-            />
+            />}
           </div>
 
           <div className="slb-canvas-group">
