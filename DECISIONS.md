@@ -138,3 +138,9 @@ Record material decisions with date, context, chosen direction, rationale and al
 - Decision: recurring and informational work are explicit exclusions from one-time delivery. A milestone's existing `scopeIds` remain its only scope source. Default dynamic scope follows container descendants; fixed scope lists explicit terminal work IDs.
 - Decision: computed scope completion is independent from authored Roadmap Status and optional approval state. Missing scope/approval is never inferred as zero/complete/pending/approved business state.
 - Rationale: preserve current data compatibility, avoid double counting and keep source control authoritative. No formal milestone scopes or work classification changes were added to production roadmap data.
+
+## D-016 — Readiness remains a pure derived view over the existing work and relationship sources
+- Date: 2026-12-20
+- Decision: Preserve `RoadmapItem.dependencies` as the only hard Required dependency source; Recommended, related, integration, asset references, structural ownership and milestone membership do not become blockers. Readiness uses R09.1 actionable unique work IDs and keeps authored status unchanged.
+- Decision: Aggregate prerequisite completion is evaluated from its non-empty unique actionable structural leaves. Empty/unsupported targets and invalid dependencies do not silently pass. Dependency inheritance and parent execution propagation require explicit `dependencyScope: "descendants"` / `executionPolicy: "descendants"`; defaults are self-only.
+- Consequence: Search, filtering, Inspector, Overview and Asset Production should read the shared selector. Current implementation is partial; no automatic task/status mutation, external reasoning service, or inferred dependency is allowed.

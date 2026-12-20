@@ -4,10 +4,6 @@ export type RelationshipType = "required" | "recommended" | "asset" | "integrati
 export type RelationshipVisibility = "selected" | "branch" | "all";
 export interface ConnectionSettings { structural: boolean; selectedPath: boolean; enabledTypes: RelationshipType[]; visibility: RelationshipVisibility }
 export const DEFAULT_CONNECTION_SETTINGS: ConnectionSettings = { structural: true, selectedPath: true, enabledTypes: ["required"], visibility: "selected" };
-export function deriveDependencyReadiness(dependencyIds: readonly string[], isCompleted: (id: string) => boolean): { state: "ready" | "waiting"; waitingFor: string[] } {
-  const waitingFor = [...new Set(dependencyIds)].filter(id => !isCompleted(id));
-  return { state: waitingFor.length ? "waiting" : "ready", waitingFor };
-}
 export interface BusinessRelationship { id: string; source: string; target: string; type: RelationshipType; directed: boolean }
 export interface RelationshipIndex {
   relationships: BusinessRelationship[];

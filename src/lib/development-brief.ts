@@ -1,5 +1,6 @@
 import type { RoadmapItem } from "@/types/roadmap";
 import { adoptedSources, collectProvenanceIssues, safePublicUrl } from "./asset-provenance.ts";
+import { roadmapReadiness } from "@/lib/roadmap-index";
 import type { RoadmapIndex } from "@/lib/roadmap-index";
 
 const clean = (value: string) => value.replace(/\r\n?/g, "\n").trim();
@@ -16,6 +17,13 @@ export function formatDevelopmentBrief(item: RoadmapItem, index: Pick<RoadmapInd
   const path: string[] = []; let id: string | undefined = item.id; const seen = new Set<string>();
   while (id && !seen.has(id)) { seen.add(id); const node = index.byId.get(id); if (node && node.id !== "ROOT") path.unshift(node.title); id = index.parentById.get(id); }
   if (path.length) sections.push("", "## Structural Path", "", path.join(" > "));
+  const readiness = roadmapReadiness.records.get(item.id);
+  if (readiness) {
+    sections.push("", "## Development Readiness", "", `Authored status: ${statusLabel(readiness.authoredStatus)}`, `Computed readiness: ${statusLabel(readiness.state)}`);
+    if (readiness.requiredIds.length) sections.push("", "### Effective Required Prerequisites", "", ...readiness.requiredIds.map(prerequisiteId => { const prerequisite = roadmapReadiness.itemsById.get(prerequisiteId); const sources = readiness.dependencySources[prerequisiteId] ?? []; const sourceText = sources.map(sourceId => sourceId === item.id ? "direct" : `inherited from ${sourceId}`).join(", "); const targets = (readiness.dependencyTargets[prerequisiteId] ?? []).filter(targetId => targetId !== prerequisiteId); const via = targets.map(targetId => index.byId.get(targetId)?.title ?? targetId).join(", "); return `- [${readiness.satisfiedIds.includes(prerequisiteId) ? "x" : " "}] ${prerequisite?.title ?? "Unresolved prerequisite"} — ${prerequisiteId}${sourceText ? ` (${sourceText})` : ""}${via ? `; aggregate target: ${via}` : ""}`; }));
+    if (readiness.invalidReasons.length) sections.push("", "### Dependency Configuration Issues", "", ...readiness.invalidReasons.map(reason => `- ${reason}`));
+    if (readiness.state === "ready") sections.push("", "### Why Ready", "", `- ${readiness.requiredIds.length ? "All configured Required prerequisites are satisfied" : "No Required prerequisites are configured"}`, ...(item.priority ? [`- Authored priority ${item.priority}`] : []), ...(roadmapReadiness.immediateUnlocksById.get(item.id)?.length ? [`- Would immediately unlock ${roadmapReadiness.immediateUnlocksById.get(item.id)!.length} task(s)`] : []), ...(roadmapReadiness.downstreamImpactCountById.get(item.id) ? [`- Has ${roadmapReadiness.downstreamImpactCountById.get(item.id)} unique downstream task(s)`] : []), "- Readiness reflects configured roadmap data; it is not external technical or license validation");
+  }
   if (item.type === "asset" && item.asset) {
     const asset = item.asset;
     const fields: Array<[string, string | undefined]> = [["Category", asset.category], ["Subcategory", asset.subcategory], ["Acquisition", asset.acquisitionMethod ?? asset.acquisition?.join(", ")], ["Production Method", asset.productionMethod], ["Price Status", asset.price?.status], ["Reusability", asset.reusability], ["Placeholder Policy", asset.placeholderPolicy ?? (asset.placeholder ? "temporary placeholder" : undefined)], ["Lifecycle", asset.lifecycle], ["Asset Version", asset.assetVersion], ["License Status", asset.sources?.map(source => source.licenseStatus).filter(Boolean).join(", ") || (asset.license?.verified ? "verified" : asset.license ? "unverified" : undefined)]];
