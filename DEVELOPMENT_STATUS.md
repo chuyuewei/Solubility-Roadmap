@@ -196,3 +196,10 @@ This inventory is based on the current source/build, not inferred from earlier p
 - `npm run test:layout`: 13/13 geometry tests passed; these do not simulate pointer events.
 - `git diff --check`: passed.
 - Manual browser cases 1–11, 50/68/100/125% zoom, pointerdown/up/click observation, DOM hit testing, computed `pointer-events`, Inspector appearance, overlay behavior, and pan-vs-click remain **Pending Manual Browser Verification**. Do not report the critical interaction as runtime-verified until directly clicking Pre-Production and its expand button in a browser.
+
+## R04.2 — Relationship Engine (current workspace)
+Implemented: optional one-way relation declarations and normalized reverse indexes; required-only readiness/cycle checks; filtered canvas logic edges and persisted Connections controls; Related Inspector sections; Compact Focus Root title-space adjustment; named side ports for nested structure paths. No production game relationship records or dependencies were added.
+
+Verified in this workspace: `npm run build`; `node --experimental-strip-types --test tests/relationship-index.test.mjs` (4); `npm run test:layout` (14); `npm run test:viewport` (3); `npm run test:navigation` (3). 500/1000 node timing logs belong to existing structural-layout tests and are not a relationship-rendering benchmark.
+
+Pending: actual browser checks at 50/54/55/56/59/60/65/100%, visual edge routing and screenshots; menu outside-click/Escape behavior in browser; hover tooltips and precise geometry remain unverified. Relationship hover interaction, path obstacle avoidance, and shared logic-edge consolidation are not implemented.

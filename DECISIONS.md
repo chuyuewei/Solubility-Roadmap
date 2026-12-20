@@ -87,3 +87,11 @@ Record material decisions with date, context, chosen direction, rationale and al
 ## D-017 — Honest workspace status labels
 - Date: 2026-12-20
 - Decision: show only counts derived from the indexed source and current view; “Read only” is explicitly a lack of online editing, never access control. Existing source-derived progress is not a claim of approved roadmap completeness.
+
+## D-0xx — Normalize business relationships from one-way source declarations
+- Date: 2026-12-20
+- Decision: keep structural `children` separate from logical relationship fields; derive reverse lookups from each one-way declaration in a shared in-memory index.
+- Semantics: only `dependencies` is hard required and influences derived Waiting readiness. Recommended dependencies, asset references, integrations, related links, milestone scope, and replacement are independent relationship types; integrations/related links are undirected. Asset references do not block readiness. Replacement direction is original asset to its replacement.
+- Rationale: preserve existing data and stable IDs, avoid duplicated reverse declarations, and keep display filtering from mutating business truth.
+- Consequence: index diagnostics retain invalid references; canvas only draws relations whose endpoints are in the current structural layout. No online editing or database is introduced.
+- Follow-up: add robust route collision avoidance and interactive relationship exploration only in explicitly scoped later work.

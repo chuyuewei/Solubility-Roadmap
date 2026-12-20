@@ -1,10 +1,11 @@
-import type { Edge } from "@xyflow/react";
+import { MarkerType, type Edge } from "@xyflow/react";
 
 import type { DiagramNode } from "@/components/nodes/RoadmapNode";
 import type { RoadmapItem, RoadmapType } from "@/types/roadmap";
 import type { FilterResult } from "@/lib/roadmap-filters";
-import { getDependencyIds, getDependentIds, mainSequence, rootItem } from "@/lib/roadmap-index";
-import { createDependencyRelations, layoutRoadmapTree, type LayoutTreeNode, type NodeSize } from "@/lib/layout-engine";
+import { getRoadmapItem, getSectionId, mainSequence, roadmapIndex, rootItem } from "@/lib/roadmap-index";
+import type { ConnectionSettings } from "@/lib/relationship-index";
+import { layoutRoadmapTree, type LayoutTreeNode, type NodeSize } from "@/lib/layout-engine";
 
 export { mainSequence, rootItem } from "@/lib/roadmap-index";
 
@@ -84,6 +85,8 @@ export function buildLayout({ expanded, stagesOnly = false, filter, focusRoot = 
     id: edge.id,
     source: edge.source,
     target: edge.target,
+    sourceHandle: edge.kind === "main" ? "out-bottom" : edge.direction === -1 ? "out-left" : "out-right",
+    targetHandle: edge.kind === "main" ? "in-top" : edge.direction === -1 ? "in-right" : "in-left",
     type: "roadmapEdge",
     selectable: false,
     deletable: false,
@@ -97,6 +100,8 @@ export function buildLayout({ expanded, stagesOnly = false, filter, focusRoot = 
       id: `main:${rootItem.id}:${sequence[0].id}`,
       source: rootItem.id,
       target: sequence[0].id,
+      sourceHandle: "out-bottom",
+      targetHandle: "in-top",
       type: "roadmapEdge",
       selectable: false,
       deletable: false,
@@ -159,43 +164,51 @@ export function buildLayout({ expanded, stagesOnly = false, filter, focusRoot = 
   return { nodes, edges: structuralEdges, positions, bounds: { x: minX, y: minY, width: maxX - minX, height: maxY - minY } };
 }
 
-/** Apply active-node and cross-dependency decoration without re-running geometry. */
+/** Decorate selection and materialize only enabled, in-scope business edges; geometry stays untouched. */
 export function decorateLayout(
   layout: RoadmapLayout,
   active: string,
-  showDependencies: boolean,
+  settings: ConnectionSettings,
   toggle: (id: string, screenPoint?: { x: number; y: number }) => void,
+  focusRoot: RoadmapItem | null = null,
 ): Pick<RoadmapLayout, "nodes" | "edges"> {
-  const prerequisites = new Set(showDependencies ? getDependencyIds(active) : []);
-  const dependents = new Set(showDependencies ? getDependentIds(active) : []);
+  const required = roadmapIndex.relationships;
+  const direct = (required.incomingById.get(active) ?? []).filter((r) => r.type === "required").map((r) => r.source);
+  const outgoing = (required.outgoingById.get(active) ?? []).filter((r) => r.type === "required").map((r) => r.target);
   const nodes = layout.nodes.map((node) => {
     const selected = node.id === active;
-    const className = [
-      node.className ?? "",
-      prerequisites.has(node.id) ? "slb-node-prerequisite" : "",
-      dependents.has(node.id) ? "slb-node-dependent" : "",
-      selected ? "slb-node-selected" : "",
-    ].filter(Boolean).join(" ");
+    const className = [node.className ?? "", direct.includes(node.id) ? "slb-node-prerequisite" : "", outgoing.includes(node.id) ? "slb-node-dependent" : "", selected ? "slb-node-selected" : ""].filter(Boolean).join(" ");
     return { ...node, className, zIndex: selected ? 5 : 2, data: { ...node.data, active: selected, toggle } };
   });
-
-  const edges: Edge[] = layout.edges.map((edge) => ({
-    ...edge,
-    data: { ...edge.data, highlighted: edge.target === active },
-  }));
-  if (showDependencies && layout.positions.has(active)) {
-    const relations = createDependencyRelations(layout.positions, active, [...prerequisites], [...dependents]);
-    for (const relation of relations) {
+  const pathIds = new Set<string>([active]);
+  let parentId = roadmapIndex.parentById.get(active);
+  while (parentId && !pathIds.has(parentId)) { pathIds.add(parentId); parentId = roadmapIndex.parentById.get(parentId); }
+  const edges: Edge[] = settings.structural ? layout.edges.map((edge) => ({ ...edge, data: { ...edge.data, highlighted: settings.selectedPath && (pathIds.has(edge.source) && pathIds.has(edge.target) || edge.target === active) } })) : [];
+  const visible = new Set(layout.positions.keys());
+  let branchIds: Set<string> | null = null;
+  if (settings.visibility === "branch") {
+    const branchRoot = focusRoot ?? getRoadmapItem(getSectionId(active)) ?? getRoadmapItem(active);
+    branchIds = new Set();
+    const stack = branchRoot ? [branchRoot] : [];
+    while (stack.length) { const item = stack.pop()!; if (branchIds.has(item.id)) continue; branchIds.add(item.id); for (const child of item.children ?? []) stack.push(child); }
+    if (!branchRoot || branchRoot.id === rootItem.id || !branchIds.size) for (const id of visible) branchIds.add(id);
+  }
+  if (settings.enabledTypes.length && settings.visibility !== "selected" || settings.enabledTypes.length && layout.positions.has(active)) {
+    for (const relation of required.relationships) {
+      if (!settings.enabledTypes.includes(relation.type)) continue;
+      if (!visible.has(relation.source) || !visible.has(relation.target)) continue;
+      if (settings.visibility === "selected" && relation.source !== active && relation.target !== active) continue;
+      if (settings.visibility === "branch" && (!branchIds?.has(relation.source) || !branchIds.has(relation.target))) continue;
+      const sourcePoint = layout.positions.get(relation.source)!;
+      const targetPoint = layout.positions.get(relation.target)!;
+      const horizontal = Math.abs(targetPoint.x - sourcePoint.x) >= Math.abs(targetPoint.y - sourcePoint.y);
+      const forward = horizontal ? targetPoint.x >= sourcePoint.x : targetPoint.y >= sourcePoint.y;
       edges.push({
-        id: relation.id,
-        source: relation.source,
-        target: relation.target,
-        type: "roadmapEdge",
-        selectable: false,
-        deletable: false,
-        focusable: false,
-        zIndex: 1,
-        data: { kind: relation.kind, highlighted: true },
+        id: relation.id, source: relation.source, target: relation.target, type: "roadmapEdge", selectable: false, deletable: false, focusable: false, zIndex: 1,
+        sourceHandle: horizontal ? (forward ? "out-right" : "out-left") : (forward ? "out-bottom" : "out-top"),
+        targetHandle: horizontal ? (forward ? "in-left" : "in-right") : (forward ? "in-top" : "in-bottom"),
+        markerEnd: relation.directed ? { type: MarkerType.ArrowClosed, color: "#A08AD1" } : undefined,
+        data: { kind: relation.type, highlighted: relation.source === active || relation.target === active, relationshipId: relation.id, title: `${relation.type}: ${getRoadmapItem(relation.source)?.title ?? relation.source} → ${getRoadmapItem(relation.target)?.title ?? relation.target}` },
       });
     }
   }

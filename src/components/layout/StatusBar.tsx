@@ -61,7 +61,7 @@ export function StatusBar({ visibleNodes, selectedId }: StatusBarProps) {
         <div className="slb-status-item slb-hide-medium">
           <Scan size={12} strokeWidth={1.7} />
 
-          <span>{visibleNodes} Visible Nodes</span>
+          <span>{visibleNodes} Shown Nodes</span>
         </div>
       </div>
 

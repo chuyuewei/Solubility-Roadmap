@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import { useViewport } from "@xyflow/react";
 
 import {
@@ -19,6 +20,7 @@ import type { LucideIcon } from "lucide-react";
 import { Hint } from "@/components/ui/tooltip";
 import type { RoadmapItem } from "@/types/roadmap";
 import type { ExpansionPreset } from "@/lib/structural-navigation";
+import { DEFAULT_CONNECTION_SETTINGS, type ConnectionSettings, type RelationshipType } from "@/lib/relationship-index";
 
 import { projectConfig } from "@/config/project";
 
@@ -39,7 +41,8 @@ interface CanvasControlsProps {
   onFocusCurrent: () => void;
   onExpansionPreset: (preset: ExpansionPreset) => void;
   minimap: boolean;
-  dependencies: boolean;
+  connectionSettings: ConnectionSettings;
+  onConnectionSettingsChange: (settings: ConnectionSettings | ((previous: ConnectionSettings) => ConnectionSettings)) => void;
   stagesOnly: boolean;
 
   expandedCount: number;
@@ -47,7 +50,6 @@ interface CanvasControlsProps {
 
   onToggleGrid: () => void;
   onToggleMinimap: () => void;
-  onToggleDependencies: () => void;
 
   onExpandAll: () => void;
   onCollapseAll: () => void;
@@ -147,16 +149,46 @@ function ZoomControls({ onFitView, onZoomIn, onZoomOut, onZoomReset }: { onFitVi
   );
 }
 
-export function CanvasControls({
+const RELATION_OPTIONS: Array<[RelationshipType, string]> = [["required", "Required Dependencies"], ["recommended", "Recommended Dependencies"], ["asset", "Asset References"], ["integration", "Integrations"], ["related", "Related Nodes"], ["milestoneScope", "Milestone Scope"], ["replacement", "Asset Replacements"]];
+
+function ConnectionsMenu({ settings, onChange }: { settings: ConnectionSettings; onChange: CanvasControlsProps["onConnectionSettingsChange"] }) {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onPointer = (event: PointerEvent) => { if (!root.current?.contains(event.target as Node)) setOpen(false); };
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setOpen(false); };
+    window.addEventListener("pointerdown", onPointer, true); window.addEventListener("keydown", onKey);
+    return () => { window.removeEventListener("pointerdown", onPointer, true); window.removeEventListener("keydown", onKey); };
+  }, [open]);
+  const patch = (value: Partial<ConnectionSettings>) => onChange(previous => ({ ...previous, ...value }));
+  const toggleType = (type: RelationshipType) => patch({ enabledTypes: settings.enabledTypes.includes(type) ? settings.enabledTypes.filter(value => value !== type) : [...settings.enabledTypes, type] });
+  return <div className="slb-connections-menu" ref={root}>
+    <button type="button" className="slb-canvas-button" aria-label="Connections" aria-expanded={open} onClick={() => setOpen(value => !value)}><Link2 size={16}/></button>
+    {open && <section className="slb-connections-popover" role="dialog" aria-label="Connections" onPointerDown={event => event.stopPropagation()}>
+      <header>Connections</header>
+      <strong>Structure</strong>
+      <label><input type="checkbox" checked={settings.structural} onChange={event => patch({ structural: event.target.checked })}/> Structural Connections</label>
+      <label><input type="checkbox" checked={settings.selectedPath} onChange={event => patch({ selectedPath: event.target.checked })}/> Selected Path</label>
+      <strong>Relationships</strong>
+      {RELATION_OPTIONS.map(([type, label]) => <label key={type}><input type="checkbox" checked={settings.enabledTypes.includes(type)} onChange={() => toggleType(type)}/> {label}</label>)}
+      <strong>Visibility</strong>
+      {([["selected", "Selected Node"], ["branch", "Current Branch"], ["all", "All Visible Nodes"]] as const).map(([value, label]) => <label key={value}><input type="radio" name="connection-scope" checked={settings.visibility === value} onChange={() => patch({ visibility: value })}/> {label}</label>)}
+      <button type="button" className="slb-connections-reset" onClick={() => onChange(DEFAULT_CONNECTION_SETTINGS)}>Reset to Default</button>
+    </section>}
+  </div>;
+}
+
+export function CanvasControls({ 
   grid,
   minimap,
-  dependencies,
+  connectionSettings,
+  onConnectionSettingsChange,
   stagesOnly,
   expandedCount,
   expandableCount,
   onToggleGrid,
   onToggleMinimap,
-  onToggleDependencies,
   onExpandAll,
   onCollapseAll,
   onToggleStagesOnly,
@@ -256,12 +288,7 @@ export function CanvasControls({
               onClick={onToggleGrid}
             />
 
-            <CanvasButton
-              label="Highlight dependencies"
-              icon={Link2}
-              active={dependencies}
-              onClick={onToggleDependencies}
-            />
+            <ConnectionsMenu settings={connectionSettings} onChange={onConnectionSettingsChange} />
 
             <CanvasButton
               label="Toggle minimap"

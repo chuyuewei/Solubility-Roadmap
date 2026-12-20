@@ -37,6 +37,7 @@ export interface AssetMetadata {
   integration?: string[];
   maintenance?: string[];
   placeholder?: boolean;
+  /** @deprecated Reverse lookup is derived from RoadmapItem.assetIds; do not author duplicate usage lists. */
   usedByIds?: string[];
 }
 
@@ -50,6 +51,9 @@ export interface RoadmapItem {
    * English node title.
    */
   title: string;
+
+  /** Optional concise display label for low-zoom presentation; formal title remains unchanged. */
+  shortTitle?: string;
 
   /**
    * Chinese development description.
@@ -96,6 +100,24 @@ export interface RoadmapItem {
    * IDs of prerequisite nodes.
    */
   dependencies?: string[];
+
+  /** Optional softer prerequisite; never blocks readiness. */
+  recommendedDependencies?: string[];
+
+  /** Stable IDs of assets this node consumes; inverse Used By is indexed. */
+  assetIds?: string[];
+
+  /** Undirected system integration links, declared once. */
+  integrationIds?: string[];
+
+  /** Undirected general associations, declared once. */
+  relatedIds?: string[];
+
+  /** Node IDs included in this milestone's acceptance scope. */
+  scopeIds?: string[];
+
+  /** For a replacement asset, the original asset ID; edge is original → this item. */
+  replacesId?: string;
 
   /**
    * External documentation and references.
