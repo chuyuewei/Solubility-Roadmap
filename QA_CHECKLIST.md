@@ -173,3 +173,17 @@ Status vocabulary: **Implemented** = code appears present; **Verified** = check 
 - [ ] Browser test nested side ports, focus/filter/collapse relationship visibility and all Connections settings — Pending Verification.
 - [ ] Logic-edge collision/obstacle avoidance, shared-path consolidation, 10%-zoom density, edge hover tooltip — Not implemented / Pending.
 - [ ] Screenshot evidence — Not captured.
+
+## R05.1 — Professional Workspace Refinement
+- [x] Inspect Project Brief, Architecture, Design System, Development Status, Decisions and QA docs.
+- [x] Inspect shell, header, sidebar, status bar, theme, fullscreen, progress and navigation source.
+- [x] Preserve one full-height application shell and existing panel/canvas structure.
+- [x] Source-driven stage/milestone rows, collapsed group ARIA state, rich portal tooltips and selection-driven sidebar scrolling implemented.
+- [x] Current configured stage and viewed section are independent; no navigation action changes `currentStageId`.
+- [x] Task progress filters to unique task leaves; non-task leaf nodes no longer inflate task totals.
+- [x] Fullscreen error/unsupported feedback and mobile drawer focus return implemented.
+- [x] R04.3 audit: basic selected structural ancestor path present; Explorer features absent, not marked verified.
+- [ ] Browser interaction/visual checks at requested desktop, short-height, tablet/mobile sizes — Pending Verification.
+- [ ] Screenshot matrix and rendered overflow/scroll behavior — Pending Verification.
+- [ ] Browser fullscreen API permission/iframe limitation verification — Pending Verification.
+- [x] Source search found no project-controlled Netlify badge injection. External preview overlay ownership remains outside repository control.

@@ -29,11 +29,9 @@ export function getProgress(items: RoadmapItem[]) {
       return;
     }
 
+    if (item.type !== "task") return;
     total++;
-
-    if (item.status === "completed") {
-      completed++;
-    }
+    if (item.status === "completed") completed++;
   }
 
   items.forEach(visit);

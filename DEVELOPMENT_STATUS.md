@@ -203,3 +203,10 @@ Implemented: optional one-way relation declarations and normalized reverse index
 Verified in this workspace: `npm run build`; `node --experimental-strip-types --test tests/relationship-index.test.mjs` (4); `npm run test:layout` (14); `npm run test:viewport` (3); `npm run test:navigation` (3). 500/1000 node timing logs belong to existing structural-layout tests and are not a relationship-rendering benchmark.
 
 Pending: actual browser checks at 50/54/55/56/59/60/65/100%, visual edge routing and screenshots; menu outside-click/Escape behavior in browser; hover tooltips and precise geometry remain unverified. Relationship hover interaction, path obstacle avoidance, and shared logic-edge consolidation are not implemented.
+
+## R05.1 — Professional Workspace Refinement (current)
+Implemented: source-derived stage/milestone sidebar tooltips; separate Current Development Stage and Viewed Stage indicators; selection-aware sidebar navigation scrolling and group reveal; project overview active state; responsive status hierarchy; focus-return behavior for the mobile sidebar; disabled/failure feedback for fullscreen; compact shell rules for low-height and narrow viewports. Global task progress now counts unique task leaves rather than all leaf node types. Fullscreen uses the browser API and canvas container resize is observed.
+
+R04.3 audit result: basic structural Selected Path ancestor highlighting is implemented. Relationship Explorer, Explore from Here, Explorer Depth, and Explorer Exit Restoration are absent. Inspector selection/navigation and R04.2 relationship-type indexes are implemented. Dependency cycle diagnostics use iterative traversal. None of those R04.2/R04.3 UI behaviors has been browser-verified here.
+
+Verified: production build and automated suites are listed in the current delivery response. Dev server returned HTTP 200. No browser rendering, screenshots, console, fullscreen-permission, or responsive viewport automation was performed. The optional Netlify badge was not found in application source/config; a preview overlay outside the app cannot be controlled by repository code.

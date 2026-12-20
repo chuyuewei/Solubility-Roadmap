@@ -95,3 +95,14 @@ Record material decisions with date, context, chosen direction, rationale and al
 - Rationale: preserve existing data and stable IDs, avoid duplicated reverse declarations, and keep display filtering from mutating business truth.
 - Consequence: index diagnostics retain invalid references; canvas only draws relations whose endpoints are in the current structural layout. No online editing or database is introduced.
 - Follow-up: add robust route collision avoidance and interactive relationship exploration only in explicitly scoped later work.
+
+## D-0xx — Shell keeps viewed and configured stage separate
+- Date: 2026-12-20
+- Decision: the sidebar's current-stage dot follows `projectConfig.currentStageId`; its viewed-stage highlight follows the active node's indexed section. Browsing/searching a different stage never mutates project configuration.
+- Rationale: navigation context is not project lifecycle state.
+- Consequence: overview progress remains computed over unique task leaves across source roadmap data; local focus/filter/expansion does not change the summary.
+
+## D-0xy — Responsive status bar hides detail by priority
+- Decision: keep the one-line status strip and progressively hide low-priority stage/milestone/node/shown counters at narrower widths; preserve task progress/read-only context in compact layouts.
+- Rationale: avoid wrapping or horizontal overflow in short/narrow workspaces.
+- Consequence: actual breakpoint behavior still requires browser viewport verification.
