@@ -159,7 +159,7 @@ export function decorateLayout(
   layout: RoadmapLayout,
   active: string,
   showDependencies: boolean,
-  toggle: (id: string) => void,
+  toggle: (id: string, screenPoint?: { x: number; y: number }) => void,
 ): Pick<RoadmapLayout, "nodes" | "edges"> {
   const prerequisites = new Set(showDependencies ? getDependencyIds(active) : []);
   const dependents = new Set(showDependencies ? getDependentIds(active) : []);

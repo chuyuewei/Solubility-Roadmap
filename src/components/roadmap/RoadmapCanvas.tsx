@@ -20,6 +20,7 @@ import { RoadmapFilters } from "@/components/roadmap/RoadmapFilters";
 
 import { buildLayout, decorateLayout, LAYOUT } from "@/lib/layout";
 import { getNodeDisplayMode, type NodeDisplayMode } from "@/lib/node-presentation";
+import { clampZoom, ViewportController, type ViewportRequestKind } from "@/lib/viewport-controller";
 
 import { roadmapIndex } from "@/lib/roadmap-index";
 
@@ -67,7 +68,7 @@ interface RoadmapCanvasProps {
 
   onApplyFilters: (filters: FilterValues) => void;
 
-  onToggle: (id: string) => void;
+  onToggle: (id: string, screenPoint?: { x: number; y: number }) => void;
 
   onInspect: (item: RoadmapItem) => void;
 
@@ -273,15 +274,48 @@ export function RoadmapCanvas({
 
     zoomOut,
 
+    zoomTo,
+
+    getViewport,
+
+    setViewport,
+
     viewportInitialized,
   } = useReactFlow();
 
   const lastFocusKey = useRef<number | null>(null);
+  const controller = useRef(new ViewportController());
+  const pendingAnchor = useRef<{ id: string; point: { x: number; y: number }; oldPosition: { x: number; y: number }; viewport: { x: number; y: number; zoom: number } } | null>(null);
+  const activeForResize = useRef(active);
+  const layoutForResize = useRef<ReturnType<typeof buildLayout> | null>(null);
   const [displayMode, setDisplayMode] = useState<NodeDisplayMode>(() => getNodeDisplayMode(projectConfig.roadmap.defaultZoom));
-  const handleMoveEnd = useCallback((_: unknown, viewport: { zoom: number }) => {
-    const next = getNodeDisplayMode(viewport.zoom);
-    setDisplayMode((current) => current === next ? current : next);
+  const lastCssZoom = useRef<number>(projectConfig.roadmap.defaultZoom);
+  const handleMove = useCallback((_: unknown, viewport: { zoom: number }) => {
+    if (!Number.isFinite(viewport.zoom) || Math.abs(viewport.zoom - lastCssZoom.current) < 0.01) return;
+    lastCssZoom.current = viewport.zoom;
+    const scale = viewport.zoom >= 0.85 ? 1 : viewport.zoom >= 0.55 ? Math.min(1.3, 0.72 / viewport.zoom) : viewport.zoom >= 0.25 ? Math.min(3, 1 / (viewport.zoom * 1.45)) : Math.min(6, 1 / viewport.zoom);
+    document.querySelector<HTMLElement>(".slb-roadmap-canvas")?.style.setProperty("--semantic-text-scale", String(scale));
   }, []);
+  const handleMoveEnd = useCallback((_: unknown, viewport: { zoom: number }) => {
+    const next = getNodeDisplayMode(viewport.zoom, displayMode);
+    setDisplayMode((current) => current === next ? current : next);
+    controller.current.cancel();
+  }, [displayMode]);
+  const requestCamera = useCallback((kind: ViewportRequestKind, operation: () => unknown) => {
+    const request = controller.current.request(kind);
+    if (!request.accepted) return undefined;
+    return operation();
+  }, []);
+  const cancelCamera = useCallback(() => {
+    controller.current.cancel();
+    // A zero-duration write interrupts any in-flight React Flow transition.
+    void setViewport(getViewport(), { duration: 0 });
+  }, [getViewport, setViewport]);
+  const handleZoomIn = useCallback(() => requestCamera("zoom", () => zoomIn({ duration: reducedMotion() ? 0 : 160 })), [requestCamera, zoomIn]);
+  const handleZoomOut = useCallback(() => requestCamera("zoom", () => zoomOut({ duration: reducedMotion() ? 0 : 160 })), [requestCamera, zoomOut]);
+  const handleZoomReset = useCallback(() => requestCamera("zoom", () => zoomTo(1, { duration: reducedMotion() ? 0 : 160 })), [requestCamera, zoomTo]);
+  const handleCanvasPointer = useCallback(() => cancelCamera(), [cancelCamera]);
+  const handleCanvasWheel = useCallback(() => cancelCamera(), [cancelCamera]);
   const handleNodeClick: NodeMouseHandler<DiagramNode> = useCallback((_, node) => {
     onInspect(node.data.item);
   }, [onInspect]);
@@ -295,88 +329,128 @@ export function RoadmapCanvas({
     [expanded, stagesOnly, filterResult],
   );
 
-  const decorated = useMemo(() => decorateLayout(layout, active, dependencies, onToggle), [layout, active, dependencies, onToggle]);
+  activeForResize.current = active;
+  layoutForResize.current = layout;
+
+  const handleToggleWithAnchor = useCallback((id: string, point?: { x: number; y: number }) => {
+    const oldPosition = layout.positions.get(id);
+    const viewport = getViewport();
+    if (point && oldPosition) pendingAnchor.current = { id, point, oldPosition, viewport };
+    else pendingAnchor.current = null;
+    controller.current.cancel();
+    onToggle(id);
+  }, [getViewport, layout.positions, onToggle]);
+
+  const decorated = useMemo(() => decorateLayout(layout, active, dependencies, handleToggleWithAnchor), [layout, active, dependencies, handleToggleWithAnchor]);
   const animatedNodes = useAnimatedLayout(decorated.nodes);
 
+  useEffect(() => {
+    const pending = pendingAnchor.current;
+    if (!pending) return;
+    pendingAnchor.current = null;
+    const next = layout.positions.get(pending.id);
+    if (!next || (next.x === pending.oldPosition.x && next.y === pending.oldPosition.y)) return;
+    requestCamera("compensation", () => setViewport({
+      x: pending.viewport.x + (pending.oldPosition.x - next.x) * pending.viewport.zoom,
+      y: pending.viewport.y + (pending.oldPosition.y - next.y) * pending.viewport.zoom,
+      zoom: pending.viewport.zoom,
+    }, { duration: reducedMotion() ? 0 : 140 }));
+  }, [layout.positions, requestCamera, setViewport]);
+
   const target = layout.positions.get(focusId);
+
+  useEffect(() => {
+    const section = document.querySelector<HTMLElement>(".slb-roadmap-canvas");
+    if (!section || typeof ResizeObserver === "undefined") return;
+    let priorWidth = 0;
+    let priorHeight = 0;
+    let frame = 0;
+    const observer = new ResizeObserver(([entry]) => {
+      const width = entry.contentRect.width;
+      const height = entry.contentRect.height;
+      if (!priorWidth) { priorWidth = width; priorHeight = height; return; }
+      if (Math.abs(width - priorWidth) < 1 && Math.abs(height - priorHeight) < 1) return;
+      priorWidth = width;
+      priorHeight = height;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const latestLayout = layoutForResize.current;
+        const targetId = activeForResize.current;
+        const position = latestLayout?.positions.get(targetId);
+        const node = latestLayout?.nodes.find((candidate) => candidate.id === targetId);
+        const pane = section.querySelector<HTMLElement>(".react-flow")?.getBoundingClientRect();
+        if (!position || !pane) return;
+        const viewport = getViewport();
+        const w = (node?.width ?? LAYOUT.nodeWidth) * viewport.zoom;
+        const h = (node?.height ?? LAYOUT.nodeHeight) * viewport.zoom;
+        const left = pane.left + viewport.x + position.x * viewport.zoom;
+        const top = pane.top + viewport.y + position.y * viewport.zoom;
+        const margin = 20;
+        let dx = left < pane.left + margin ? pane.left + margin - left : left + w > pane.right - margin ? pane.right - margin - (left + w) : 0;
+        let dy = top < pane.top + margin ? pane.top + margin - top : top + h > pane.bottom - margin ? pane.bottom - margin - (top + h) : 0;
+        if (!Number.isFinite(dx) || !Number.isFinite(dy) || (!dx && !dy)) return;
+        requestCamera("resize", () => setViewport({ ...viewport, x: viewport.x + dx, y: viewport.y + dy }, { duration: reducedMotion() ? 0 : 140 }));
+      });
+    });
+    observer.observe(section);
+    return () => { observer.disconnect(); cancelAnimationFrame(frame); };
+  }, [getViewport, setViewport, requestCamera]);
 
   const handleFitView = useCallback(() => {
     if (!layout.nodes.length) {
       return;
     }
 
-    void fitBounds(layout.bounds, {
-      padding: 0.15,
-
-      duration: reducedMotion() ? 0 : 400,
-    });
-  }, [fitBounds, layout.bounds]);
+    requestCamera("fit", () => fitBounds(layout.bounds, {
+      padding: 0.16,
+      duration: reducedMotion() ? 0 : 360,
+    }));
+  }, [fitBounds, layout.bounds, requestCamera]);
 
   useEffect(() => {
     function handleCanvasShortcut(event: KeyboardEvent) {
       if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
       const target = event.target as HTMLElement | null;
       if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement || target?.isContentEditable) return;
-      const duration = reducedMotion() ? 0 : 180;
-      if (event.key === "+" || event.key === "=") { event.preventDefault(); void zoomIn({ duration }); }
-      else if (event.key === "-") { event.preventDefault(); void zoomOut({ duration }); }
+      if (event.key === "+" || event.key === "=") { event.preventDefault(); handleZoomIn(); }
+      else if (event.key === "-") { event.preventDefault(); handleZoomOut(); }
       else if (event.key === "0") { event.preventDefault(); handleFitView(); }
     }
     window.addEventListener("keydown", handleCanvasShortcut);
     return () => window.removeEventListener("keydown", handleCanvasShortcut);
-  }, [handleFitView, zoomIn, zoomOut]);
+  }, [handleFitView, handleZoomIn, handleZoomOut]);
 
   useEffect(() => {
-    if (!viewportInitialized || lastFocusKey.current === focusKey) {
-      return;
-    }
-
-    if (!target && focusId !== "__FIT__") {
-      return;
-    }
+    if (!viewportInitialized || lastFocusKey.current === focusKey) return;
+    if (!target && focusId !== "__FIT__") return;
 
     const frame = requestAnimationFrame(() => {
       lastFocusKey.current = focusKey;
+      if (focusId === "__FIT__") { handleFitView(); return; }
+      if (!target) return;
+      const viewport = getViewport();
+      const flowRect = document.querySelector(".slb-roadmap-canvas .react-flow")?.getBoundingClientRect();
+      const size = layout.nodes.find((node) => node.id === focusId);
+      const width = size?.width ?? LAYOUT.nodeWidth;
+      const height = size?.height ?? LAYOUT.nodeHeight;
+      const x = flowRect ? flowRect.left + viewport.x + target.x * viewport.zoom : NaN;
+      const y = flowRect ? flowRect.top + viewport.y + target.y * viewport.zoom : NaN;
+      const visible = Boolean(flowRect && x >= flowRect.left + 12 && y >= flowRect.top + 12 && x + width * viewport.zoom <= flowRect.right - 12 && y + height * viewport.zoom <= flowRect.bottom - 12);
+      if (visible && focusId !== "ROOT") return;
 
-      if (focusId === "__FIT__") {
-        handleFitView();
-
-        return;
-      }
-
-      if (!target) {
-        return;
-      }
-
-      void setCenter(
-        target.x + LAYOUT.nodeWidth / 2,
-
-        target.y + (focusId === "ROOT" ? LAYOUT.nodeHeight + LAYOUT.mainGap + LAYOUT.nodeHeight / 2 : LAYOUT.nodeHeight / 2),
-
-        {
-          zoom: focusId === "ROOT" ? projectConfig.roadmap.defaultZoom : 0.95,
-
-          duration: reducedMotion() ? 0 : 350,
-        },
-      );
+      const initial = lastFocusKey.current === focusKey && focusId === "ROOT" && focusKey === 0;
+      const nextZoom = initial
+        ? projectConfig.roadmap.defaultZoom
+        : clampZoom(viewport.zoom < 0.55 ? 0.95 : viewport.zoom, projectConfig.roadmap.minZoom, projectConfig.roadmap.maxZoom);
+      // Default readable composition shows the Root and the first spine entries with top breathing room.
+      const centerY = initial ? LAYOUT.nodeHeight + LAYOUT.mainGap + LAYOUT.nodeHeight / 2 : target.y + height / 2;
+      requestCamera(initial ? "initial" : "navigation", () => setCenter(target.x + width / 2, centerY, {
+        zoom: nextZoom,
+        duration: reducedMotion() ? 0 : initial ? 280 : 260,
+      }));
     });
-
-    return () => {
-      cancelAnimationFrame(frame);
-    };
-  }, [
-    viewportInitialized,
-
-    focusId,
-
-    focusKey,
-
-    target,
-
-    handleFitView,
-
-    setCenter,
-  ]);
+    return () => cancelAnimationFrame(frame);
+  }, [viewportInitialized, focusId, focusKey, target, layout.nodes, handleFitView, setCenter, getViewport, requestCamera]);
 
   const expandableCount = filterResult.active
     ? filterResult.expandedIds.size
@@ -386,12 +460,15 @@ export function RoadmapCanvas({
     <section
       className="canvas-container slb-roadmap-canvas"
       aria-label="Development roadmap canvas"
+      onPointerDownCapture={handleCanvasPointer}
+      onWheelCapture={handleCanvasWheel}
     >
       <NodeDisplayModeContext.Provider value={displayMode}>
       <ReactFlow<DiagramNode>
         nodes={animatedNodes}
         edges={decorated.edges}
         onNodeClick={handleNodeClick}
+        onMove={handleMove}
         onMoveEnd={handleMoveEnd}
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
@@ -408,7 +485,7 @@ export function RoadmapCanvas({
         zoomOnScroll
         zoomOnPinch
         preventScrolling
-        minZoom={0.005}
+        minZoom={projectConfig.roadmap.minZoom}
         maxZoom={projectConfig.roadmap.maxZoom}
         defaultViewport={{
           x: 0,
@@ -466,6 +543,9 @@ export function RoadmapCanvas({
         onToggleStagesOnly={onStagesOnly}
         onCurrentStage={onCurrentStage}
         onFitView={handleFitView}
+        onZoomIn={handleZoomIn}
+        onZoomOut={handleZoomOut}
+        onZoomReset={handleZoomReset}
       />
 
       <RoadmapFilters

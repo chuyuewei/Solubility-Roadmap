@@ -21,7 +21,10 @@ import { getDependencyIds } from "@/lib/roadmap-index";
 
 import type { RoadmapItem, RoadmapType } from "@/types/roadmap";
 
-export type NodeDisplayMode = "detailed" | "compact" | "overview";
+import { resolveSemanticZoom, SEMANTIC_ZOOM_THRESHOLDS, type SemanticZoomMode } from "@/lib/semantic-zoom";
+
+export type NodeDisplayMode = SemanticZoomMode;
+export { resolveSemanticZoom, SEMANTIC_ZOOM_THRESHOLDS };
 
 export type NodePriority = NonNullable<RoadmapItem["priority"]>;
 
@@ -65,22 +68,11 @@ export interface NodeStatistics {
    Display modes
    ========================================================= */
 
-export const NODE_DISPLAY_THRESHOLDS = {
-  detailed: 0.8,
+export const NODE_DISPLAY_THRESHOLDS = SEMANTIC_ZOOM_THRESHOLDS;
 
-  compact: 0.45,
-} as const;
-
-export function getNodeDisplayMode(zoom: number): NodeDisplayMode {
-  if (zoom >= NODE_DISPLAY_THRESHOLDS.detailed) {
-    return "detailed";
-  }
-
-  if (zoom >= NODE_DISPLAY_THRESHOLDS.compact) {
-    return "compact";
-  }
-
-  return "overview";
+/** Four semantic modes with a small hysteresis band to avoid threshold chatter. */
+export function getNodeDisplayMode(zoom: number, current?: NodeDisplayMode): NodeDisplayMode {
+  return resolveSemanticZoom(zoom, current);
 }
 
 /* =========================================================

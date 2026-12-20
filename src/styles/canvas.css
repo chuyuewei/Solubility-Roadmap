@@ -761,6 +761,22 @@
 .slb-roadmap-canvas .diagram-node[data-status="blocked"] { border-left: 2px solid var(--destructive); }
 .slb-roadmap-canvas .diagram-node[data-zoom="compact"] { --node-scale: 1.15; }
 .slb-roadmap-canvas .diagram-node[data-zoom="overview"] { --node-scale: 1.45; }
+.slb-roadmap-canvas .diagram-node[data-zoom="structure"] { --node-scale: 1; border-radius: 6px; box-shadow: none; }
+.slb-roadmap-canvas .diagram-node[data-zoom="structure"] .node-main > * { visibility: hidden; }
+.slb-roadmap-canvas .diagram-node[data-zoom="structure"] .node-type-label { visibility: visible; font-size: 0; letter-spacing: 0; }
+.slb-roadmap-canvas .diagram-node[data-zoom="structure"] .node-type-label svg { visibility: visible; width: 18px; height: 18px; }
+.slb-roadmap-canvas .diagram-node[data-zoom="structure"] .node-title { display: none; }
+.slb-roadmap-canvas .diagram-node[data-zoom="structure"].node-stage .node-title,
+.slb-roadmap-canvas .diagram-node[data-zoom="structure"].node-root .root-title,
+.slb-roadmap-canvas .diagram-node[data-zoom="structure"][data-current="true"] .node-title,
+.slb-roadmap-canvas .diagram-node[data-zoom="structure"][data-active="true"] .node-title { display: block; visibility: visible; font-size: calc(13px * var(--semantic-text-scale, 1)); }
+.slb-roadmap-canvas .diagram-node[data-zoom="structure"] .node-status-row { display: none; }
+.slb-roadmap-canvas .diagram-node[data-zoom="structure"] .node-expand { flex-basis: 22px; height: 22px; visibility: visible; }
+.slb-roadmap-canvas .diagram-node[data-zoom="structure"] .node-expand-label { display: none; }
+.slb-roadmap-canvas .diagram-node[data-zoom="structure"] .node-expand svg { visibility: visible; }
+.slb-roadmap-canvas .diagram-node[data-zoom="structure"][data-status="completed"] { border-color: var(--success); }
+.slb-roadmap-canvas .diagram-node[data-zoom="structure"][data-status="blocked"] { border-color: var(--destructive); }
+.slb-roadmap-canvas .diagram-node[data-zoom="structure"].node-stage { border-color: color-mix(in srgb, var(--accent) 55%, var(--border-strong)); }
 .slb-roadmap-canvas .diagram-node[data-zoom="compact"] .node-metadata,
 .slb-roadmap-canvas .diagram-node[data-zoom="compact"] .node-asset-meta,
 .slb-roadmap-canvas .diagram-node[data-zoom="compact"] .node-dependency-count,
@@ -768,13 +784,18 @@
 .slb-roadmap-canvas .diagram-node[data-zoom="overview"] .node-asset-meta,
 .slb-roadmap-canvas .diagram-node[data-zoom="overview"] .node-dependency-count,
 .slb-roadmap-canvas .diagram-node[data-zoom="overview"] .node-scope,
-.slb-roadmap-canvas .diagram-node[data-zoom="overview"] .node-status .slb-node-status-label,
+.slb-roadmap-canvas .diagram-node[data-zoom="overview"] .node-status-row .slb-node-status-label,
 .slb-roadmap-canvas .diagram-node[data-zoom="overview"] .node-percentage,
 .slb-roadmap-canvas .diagram-node[data-zoom="overview"] .node-expand-label { display: none; }
 .slb-roadmap-canvas .diagram-node[data-zoom="compact"] .node-main { gap: 8px; padding: 10px 13px; }
-.slb-roadmap-canvas .diagram-node[data-zoom="compact"] .node-title { font-size: calc(16px * var(--node-scale)); }
+.slb-roadmap-canvas .diagram-node[data-zoom="compact"] .node-title { font-size: calc(16px * var(--node-scale) * var(--semantic-text-scale, 1)); }
 .slb-roadmap-canvas .diagram-node[data-zoom="overview"] .node-main { gap: 6px; padding: 9px 11px; }
-.slb-roadmap-canvas .diagram-node[data-zoom="overview"] .node-title { font-size: calc(15px * var(--node-scale)); -webkit-line-clamp: 2; }
+.slb-roadmap-canvas .diagram-node[data-zoom="overview"] .node-title { font-size: calc(15px * var(--node-scale) * var(--semantic-text-scale, 1)); -webkit-line-clamp: 2; }
+.slb-roadmap-canvas .diagram-node[data-zoom="overview"] .node-type-label svg,
+.slb-roadmap-canvas .diagram-node[data-zoom="overview"] .slb-node-status svg,
+.slb-roadmap-canvas .diagram-node[data-zoom="overview"] .node-expand svg { transform: scale(var(--semantic-text-scale, 1)); }
+.slb-roadmap-canvas .diagram-node[data-zoom="structure"] .node-type-label svg,
+.slb-roadmap-canvas .diagram-node[data-zoom="structure"] .node-expand svg { transform: scale(var(--semantic-text-scale, 1)); }
 .slb-roadmap-canvas .diagram-node[data-zoom="overview"] .node-status-row { min-height: 15px; }
 .slb-roadmap-canvas .diagram-node[data-zoom="overview"] .node-expand { flex-basis: 20px; height: 20px; }
 .slb-roadmap-canvas .node-main { gap: 0; padding: 12px 14px 8px; text-align: left; }
@@ -787,7 +808,7 @@
 .slb-roadmap-canvas .node-priority-p0 { color: var(--destructive); border-color: color-mix(in srgb, var(--destructive) 28%, var(--border)); background: var(--destructive-soft); }
 .slb-roadmap-canvas .node-priority-p1 { color: var(--warning); border-color: color-mix(in srgb, var(--warning) 28%, var(--border)); background: var(--warning-soft); }
 .slb-roadmap-canvas .node-priority-p2 { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 24%, var(--border)); background: var(--accent-soft); }
-.slb-roadmap-canvas .node-title { display: -webkit-box; width: 100%; min-width: 0; max-height: calc(42px * var(--node-scale)); overflow: hidden; color: var(--foreground); font-size: calc(15px * var(--node-scale)); font-weight: 580; line-height: 1.3; letter-spacing: -.015em; overflow-wrap: anywhere; text-overflow: ellipsis; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.slb-roadmap-canvas .node-title { display: -webkit-box; width: 100%; min-width: 0; max-height: calc(42px * var(--node-scale) * var(--semantic-text-scale, 1)); overflow: hidden; color: var(--foreground); font-size: calc(15px * var(--node-scale) * var(--semantic-text-scale, 1)); font-weight: 580; line-height: 1.3; letter-spacing: -.015em; overflow-wrap: anywhere; text-overflow: ellipsis; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .slb-roadmap-canvas .node-status-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-width: 0; min-height: 18px; }
 .slb-roadmap-canvas .node-status-row .slb-node-status { gap: 6px; min-width: 0; color: var(--text-secondary); font-size: calc(11px * var(--node-scale)); }
 .slb-roadmap-canvas .node-status-row .slb-node-status-label { overflow: hidden; text-overflow: ellipsis; }
@@ -828,7 +849,7 @@
 .slb-roadmap-canvas .node-root[data-zoom="compact"] .root-version { display: none; }
 .slb-roadmap-canvas .node-root[data-zoom="overview"] .root-meta,
 .slb-roadmap-canvas .node-root[data-zoom="overview"] .slb-node-progress { display: none; }
-.slb-roadmap-canvas .node-root[data-zoom="overview"] .root-title { font-size: 16px; }
+.slb-roadmap-canvas .node-root[data-zoom="overview"] .root-title { font-size: calc(16px * var(--semantic-text-scale, 1)); }
 .slb-roadmap-canvas .node-root[data-zoom="overview"] .root-subtitle { font-size: 12px; }
 /* Click behavior is owned by React Flow's node callback; the button remains the keyboard target. */
 .slb-roadmap-canvas .node-main { cursor: pointer; }

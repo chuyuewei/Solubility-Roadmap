@@ -116,6 +116,18 @@ Status vocabulary: **Implemented** = code appears present; **Verified** = check 
 - [x] Strict TypeScript and production build pass; `git diff --check` passes.
 - [ ] Browser screenshot/computed style, 100/90/68/50/25% zoom, interaction and long-title inspection — Pending Verification (no browser automation/executable available).
 
+## R03.2A — Smart Viewport & Navigation Engine
+- [x] Camera commands consolidated behind latest-request-wins controller; user pointer/wheel cancels automatic camera work.
+- [x] Initial view configured at 90%, Root/opening spine composition; no automatic full-roadmap fit; node hash links route through shared navigation.
+- [x] Navigation preserves zoom when readable/target visible; hidden deep targets reveal ancestors and clear obstructing filters through existing App navigation.
+- [x] Expand/collapse stores anchor + viewport and applies only bounded single translation if anchor position changes; no auto-fit/zoom.
+- [x] Actual canvas `ResizeObserver` minimally compensates a clipped active node after sidebar/Inspector resize.
+- [x] Fit uses current visible layout bounds with padding; min/max zoom 8%/200%; controls support zoom out, live percentage, reset 100%, zoom in, Fit.
+- [x] Four semantic levels: Detailed ≥85%, Compact ≥55%, Overview ≥25%, Structure <25%, with 2.5-point hysteresis and unchanged logical node dimensions.
+- [x] `npm run test:viewport` 3/3; `npm run test:layout` 13/13, including branch-side stability.
+- [x] `npm run build` and `git diff --check` pass; dev HTML and transformed App returned HTTP 200 (smoke only).
+- [ ] Screenshot/DOM and real interaction validation at 1440×900 and 100/60/26/15%, Inspect/Sidebar resize, rapid navigation, pan/zoom, expand/collapse, mobile overlay and reduced-motion — Pending, not performed.
+
 ## R03.1 — Roadmap Layout Engine & Structural Architecture
 - [x] Main sequence uses a shared centerline and ordered spine; structural parent/child is separate from dependency/asset/reverse relations.
 - [x] Recursive measured subtree geometry, stable full-data side assignment, subtree-height balancing, outward nested placement, unique IDs/cycle validation and exact logical bounds.
@@ -123,8 +135,8 @@ Status vocabulary: **Implemented** = code appears present; **Verified** = check 
 - [x] Per-node size API exists; product cards consistently use 288×148 engine/React Flow dimensions; semantic zoom does not scale logical canvas geometry.
 - [x] Layout memo is gated on expanded/filter/stages-only structure; selection/dependency decoration remains outside geometry. HOTFIX 01 interaction config retained.
 - [x] Synthetic independent fixtures cover 7/24 branches, nested/multi-stage/depth-12/unbalanced/mixed dimensions and 500/1000 nodes; actual rectangle-overlap and edge endpoint validation runs per geometry case.
-- [x] Collapse/re-expand determinism, hidden geometry, duplicate/cycle/invalid sizes, filters and cross-link separation verified.
-- [x] `npm run test:layout`: 12/12 pass; latest sampled core time 500 nodes 5.06 ms, 1000 nodes 15.45 ms (single local Node 22 run only).
+- [x] Collapse/re-expand determinism, hidden geometry, duplicate/cycle/invalid sizes, filters, cross-link separation and stable branch-side assignments verified.
+- [x] `npm run test:layout`: 13/13 pass; latest sampled core time 500 nodes 5.06 ms, 1000 nodes 15.45 ms (single local Node 22 run only).
 - [x] `npm run build` passes; `git diff --check` passes after final check.
 - [ ] 1440×900 browser visuals for collapsed/expanded/deep/three-stage/unbalanced/500/1000 nodes, real React Flow bounds and edge appearance — Pending; not performed.
 - [ ] Extremely deep acyclic input beyond JS call-stack capacity — Known runtime recursion limit; no application depth cap, but not unbounded.

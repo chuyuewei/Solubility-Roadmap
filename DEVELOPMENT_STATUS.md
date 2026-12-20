@@ -129,6 +129,17 @@ This inventory is based on the current source/build, not inferred from earlier p
 - The canonical project dataset was not modified for the visual gallery. The dev-only sample gallery exists but was not visually checked or screenshotted. Existing content remains provisional, not approved production roadmap data.
 - Compact/overview styles trade secondary details for title/type/status/structure. Physical glyphs still scale with React Flow's viewport transform; semantic hiding improves information selection but cannot guarantee readable pixel font size at extreme zoom without a viewport-scaled overlay.
 
+# R03.2A — Smart Viewport & Navigation Engine (2026-12-20)
+
+- Audit found camera commands split across focus `setCenter`, Fit `fitBounds`, shortcuts, and Zoom Controls; initial `(0,0,0.9)` was followed by a hardcoded Root focus. No resize compensation existed. Navigation already funnels through `revealNode` for ancestor expansion/filter clearing, and direct links use `#node=<id>`.
+- Centralized camera requests in `ViewportController`: explicit navigation > Fit > zoom > layout compensation > resize. Latest same-priority request supersedes stale requests; user pointer/wheel cancels active camera animation. All manual zoom controls/shortcuts route through the arbiter.
+- Initial readable view remains 90%, framing Root/opening spine with top room; it does not fit the whole roadmap. Direct node links supersede initial focus. No viewport restoration is implemented.
+- Navigation waits for React Flow initialization and synchronous current layout, keeps a target already visible at current zoom, otherwise centers it and raises zoom below 55% to 95%. Ordinary node click remains Inspector-only. Fit uses visible layout bounds with 16% padding. Configured zoom limits are now 8%–200%.
+- Expand/collapse preserves clicked node's logical origin using one post-layout translation only when its origin changes; it never zooms or fits. ResizeObserver observes actual canvas size and compensates only enough to keep a clipped active node visible after Sidebar/Inspector sizing changes.
+- Semantic zoom: Detailed ≥85%, Compact ≥55%, Overview ≥25%, Structure <25%, with 2.5-point hysteresis. Overview title text gets bounded CSS compensation without changing card dimensions or running layout; Structure hides microtext while retaining type/status/selection silhouettes and necessary stage labels/expand affordance.
+- Added pure viewport/semantic tests and branch-side stability regression. Verification: `npm run test:viewport` 3/3, `npm run test:layout` 13/13, `npm run build` passed, `git diff --check` passed. Dev server HTTP smoke returned 200; this is not browser verification.
+- Browser screenshot/1440×900 rendering, node click/Inspector, wheel/pan, anchor stability, resize compensation, direct-link sequencing, semantic text at 26%, reduced-motion rendering and mobile behavior remain Pending Verification. Details in `R03.2A-IMPLEMENTATION-NOTES.md`.
+
 # R03.1 — Roadmap Layout Engine & Structural Architecture (2026-12-20)
 
 ## Audit and architecture
@@ -145,10 +156,10 @@ This inventory is based on the current source/build, not inferred from earlier p
 - `tests/layout-engine.test.mjs`: 12 deterministic Node tests, no production roadmap fixture edits or added dependencies.
 - Scenarios: collapsed/expanded trees, 7 and 24 child wide branches, nested systems with multiple descendants, depth 12, highly unbalanced branches, three expanded main stages, mixed dimensions, repeatable 500/1000 nodes, and cross-stage/shared/reverse dependency relations.
 - Validation checks actual pairwise axis-aligned rectangle overlap in all geometry scenarios, finite/missing/duplicate IDs and dimensions, bounds containment, edge endpoints, cycle failure, collapse space reclamation, stable expand/collapse/re-expand geometry, filter visibility and spine order.
-- Latest test run: 12/12 passed. Latest local core timing sample: 500 nodes 3.87 ms, 1000 nodes 3.07 ms (Node v22.22.3; excludes React render; timings varied between runs and are not benchmark claims).
+- Most recent R03.1 suite run: 13/13 passed after adding branch-side stability regression. Latest sampled core timing in that run: 500 nodes 3.73 ms, 1,000 nodes 3.08 ms (Node v22.22.3; excludes React render; timing varies and is not a benchmark claim).
 
 ## Verified / not performed
-- `npm run test:layout`: 12/12 passed.
+- `npm run test:layout`: 13/13 passed.
 - `npm run build`: strict TypeScript checks and Vite production build passed.
 - `git diff --check`: passed after final check (confirm again before handoff).
 - No browser visual verification was performed. 1440×900 collapsed, one-stage, deep, three-stage, unbalanced, 500/1000-node screenshots and rendered DOM sizing remain unverified. No actual React Flow browser rectangles or edge appearance are claimed.

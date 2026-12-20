@@ -1,4 +1,4 @@
-import { useReactFlow, useViewport } from "@xyflow/react";
+import { useViewport } from "@xyflow/react";
 
 import {
   Crosshair,
@@ -22,6 +22,9 @@ import { projectConfig } from "@/config/project";
 
 interface CanvasControlsProps {
   grid: boolean;
+  onZoomIn: () => void;
+  onZoomOut: () => void;
+  onZoomReset: () => void;
   minimap: boolean;
   dependencies: boolean;
   stagesOnly: boolean;
@@ -72,18 +75,10 @@ function CanvasButton({
   );
 }
 
-function ZoomControls({ onFitView }: { onFitView: () => void }) {
-  const { zoomIn, zoomOut, zoomTo } = useReactFlow();
-
+function ZoomControls({ onFitView, onZoomIn, onZoomOut, onZoomReset }: { onFitView: () => void; onZoomIn: () => void; onZoomOut: () => void; onZoomReset: () => void }) {
   const { zoom } = useViewport();
-
-  const percentage = Math.round(zoom * 100);
-
-  const animationDuration = window.matchMedia(
-    "(prefers-reduced-motion: reduce)",
-  ).matches
-    ? 0
-    : 180;
+  const safeZoom = Number.isFinite(zoom) && zoom > 0 ? zoom : projectConfig.roadmap.defaultZoom;
+  const percentage = Math.round(safeZoom * 100);
 
   return (
     <div className="slb-canvas-bottom">
@@ -93,12 +88,8 @@ function ZoomControls({ onFitView }: { onFitView: () => void }) {
             type="button"
             className="slb-canvas-button"
             aria-label="Zoom out"
-            disabled={zoom <= 0.0051}
-            onClick={() => {
-              void zoomOut({
-                duration: animationDuration,
-              });
-            }}
+            disabled={safeZoom <= projectConfig.roadmap.minZoom + 0.001}
+            onClick={onZoomOut}
           >
             <Minus size={15} />
           </button>
@@ -108,11 +99,7 @@ function ZoomControls({ onFitView }: { onFitView: () => void }) {
           <button
             type="button"
             className="slb-zoom-percentage"
-            onClick={() => {
-              void zoomTo(1, {
-                duration: animationDuration,
-              });
-            }}
+            onClick={onZoomReset}
           >
             {percentage < 1 ? "<1%" : `${percentage}%`}
           </button>
@@ -123,12 +110,8 @@ function ZoomControls({ onFitView }: { onFitView: () => void }) {
             type="button"
             className="slb-canvas-button"
             aria-label="Zoom in"
-            disabled={zoom >= projectConfig.roadmap.maxZoom - 0.001}
-            onClick={() => {
-              void zoomIn({
-                duration: animationDuration,
-              });
-            }}
+            disabled={safeZoom >= projectConfig.roadmap.maxZoom - 0.001}
+            onClick={onZoomIn}
           >
             <Plus size={15} />
           </button>
@@ -166,6 +149,9 @@ export function CanvasControls({
   onToggleStagesOnly,
   onCurrentStage,
   onFitView,
+  onZoomIn,
+  onZoomOut,
+  onZoomReset,
 }: CanvasControlsProps) {
   return (
     <>
@@ -239,7 +225,7 @@ export function CanvasControls({
         </div>
       </div>
 
-      <ZoomControls onFitView={onFitView} />
+      <ZoomControls onFitView={onFitView} onZoomIn={onZoomIn} onZoomOut={onZoomOut} onZoomReset={onZoomReset} />
     </>
   );
 }

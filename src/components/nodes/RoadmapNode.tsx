@@ -27,7 +27,7 @@ export type DiagramNode = Node<{
   expanded: boolean;
   visibleChildCount: number;
   active: boolean;
-  toggle: (id: string) => void;
+  toggle: (id: string, screenPoint?: { x: number; y: number }) => void;
 }, "roadmap">;
 
 const TYPE_ICONS = {
@@ -66,6 +66,7 @@ export function RoadmapNode({ data }: NodeProps<DiagramNode>) {
       data-expanded={expanded}
       data-zoom={mode}
       aria-label={`${getNodeTypeLabel(item)}: ${item.title}`}
+      title={`${item.title} · ${getNodeTypeLabel(item)} · ${item.status.replaceAll("_", " ")}`}
       style={{ "--node-accent": presentation.color } as CSSProperties}
     >
       <Handle type="target" position={Position.Top} aria-label="Incoming roadmap connection" />
@@ -119,7 +120,7 @@ export function RoadmapNode({ data }: NodeProps<DiagramNode>) {
               aria-label={`${expanded ? "Collapse" : "Expand"} ${item.title}; ${directLabel}`}
               aria-expanded={expanded}
               title={`${expanded ? "Collapse" : "Expand"} ${directLabel}`}
-              onClick={(event) => { event.stopPropagation(); toggle(item.id); }}
+              onClick={(event) => { event.stopPropagation(); toggle(item.id, { x: event.clientX, y: event.clientY }); }}
             >
               <span className="node-expand-label"><span>{taskLabel}</span><span className="node-direct-count">{directLabel}</span></span>
               {expanded ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronRight size={14} aria-hidden="true" />}

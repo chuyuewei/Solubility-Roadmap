@@ -111,6 +111,14 @@ test('logical cross references and shared/reverse links never enter structural g
   assert.equal(createDependencyRelations(before.positions, 'H1-A', ['MISSING'], []).length, 0);
 });
 
+test('branch side assignment is invariant when descendants expand or collapse', () => {
+  const stage = task('STG-STABLE-SIDES', [task('A', [task('A1', [task('A2'), task('A3')])]), task('B', [task('B1'), task('B2')]), task('C', [task('C1')]), task('D')]);
+  const collapsed = layoutRoadmapTree([stage], new Set(['STG-STABLE-SIDES']), S);
+  const expanded = layoutRoadmapTree([stage], new Set(['STG-STABLE-SIDES', 'A', 'A1', 'B']), S);
+  const sides = (layout) => layout.edges.filter((edge) => edge.kind === 'branch').map(({ target, direction }) => [target, direction]);
+  assert.deepEqual(sides(expanded), sides(collapsed));
+});
+
 test('collapsed descendants are hidden and reserve no space; re-expansion is stable', () => {
   const branch = task('P', [task('C', [task('GC')]), task('S')]);
   const full = expandedFor({ id: 'ROOT', children: [branch] });
