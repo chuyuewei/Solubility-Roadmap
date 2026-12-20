@@ -22,6 +22,7 @@ interface HeaderProps {
   fullscreen: boolean;
 
   fullscreenSupported: boolean;
+  fullscreenError: string | null;
 
   onToggleSidebar: () => void;
 
@@ -38,6 +39,7 @@ export function Header({
   sidebarOpen,
   fullscreen,
   fullscreenSupported,
+  fullscreenError,
   onToggleSidebar,
   onSearch,
   onFullscreen,
@@ -105,27 +107,20 @@ export function Header({
 
         <div className="header-divider" />
 
-        {fullscreenSupported && (
-          <Hint
-            label={fullscreen ? "Exit fullscreen" : "Enter fullscreen"}
-            shortcut="F"
+        <Hint label={fullscreenError ?? (fullscreenSupported ? (fullscreen ? "Exit fullscreen" : "Enter fullscreen") : "Fullscreen unavailable in this preview") } shortcut={fullscreenSupported ? "F" : undefined}>
+          <Button
+            size="icon"
+            variant="ghost"
+            className="workspace-icon-button"
+            aria-label={fullscreen ? "Exit fullscreen" : "Enter fullscreen"}
+            aria-pressed={fullscreen}
+            aria-disabled={!fullscreenSupported}
+            title={!fullscreenSupported ? "Fullscreen unavailable in this preview" : undefined}
+            onClick={() => { if (fullscreenSupported) onFullscreen(); }}
           >
-            <Button
-              size="icon"
-              variant="ghost"
-              className="workspace-icon-button"
-              aria-label="Toggle fullscreen"
-              aria-pressed={fullscreen}
-              onClick={onFullscreen}
-            >
-              {fullscreen ? (
-                <Minimize size={16} strokeWidth={1.7} />
-              ) : (
-                <Maximize size={16} strokeWidth={1.7} />
-              )}
-            </Button>
-          </Hint>
-        )}
+            {fullscreen ? <Minimize size={16} strokeWidth={1.7} /> : <Maximize size={16} strokeWidth={1.7} />}
+          </Button>
+        </Hint>
 
         <Hint label="Keyboard shortcuts" shortcut="?">
           <Button

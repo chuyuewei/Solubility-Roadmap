@@ -102,3 +102,6 @@ Open `/?design-system-preview=1` with Vite development mode to view token swatch
 - Verified: build, typecheck and HTTP delivery can be checked in the phase report.
 - Pending: actual browser screenshot/visual review, keyboard/dialog interaction and visual contrast at rendered sizes. No browser automation binary is currently available in the workspace.
 - Existing screen-specific CSS has been migrated away from literal hex colors to semantic variables. Keep any future color exceptions centralized and document their purpose.
+
+## R05.1 Shell refinement
+The workspace continues to use the graphite theme and existing shell geometry. Header/sidebar/status refinements consume existing semantic color, type and motion tokens; the shell remains fixed to `100dvh` with independently scrolling sidebar navigation. Stage/milestone detail tooltips use the shared Radix Tooltip provider/content and portal, with compact source-derived progress/version details. Responsive breakpoints compress status statistics and reduce the search entry to an icon rather than scaling the outer UI. Avoid broad local color additions or canvas zoom-dependent application typography.

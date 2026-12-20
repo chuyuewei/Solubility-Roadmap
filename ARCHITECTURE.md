@@ -104,3 +104,10 @@ Last reviewed: 2026-12-20. This describes the repository as it exists; items mar
 - Canvas visibility preferences are local-only under `connection-settings`; categories default to required only and scope defaults to selected node. Edges are generated only when both endpoints exist in the current layout. Pan/zoom and option changes do not call the structural layout engine.
 - `RoadmapEdge.tsx` renders logic relations as separate Bezier paths with type-specific dashed styles and SVG title descriptions; structural edges stay orthogonal. Relationship edge hover hit-testing is not enabled yet.
 - This phase adds no production relationship fixture data; sample relationship cases live only in `tests/relationship-index.test.mjs`.
+
+## R05.1 workspace shell refinements
+- The app remains a single `100dvh` flex shell with fixed header/status rows, independently scrollable sidebar navigation and a min-size-constrained workspace/canvas. The canvas uses a `ResizeObserver` to compensate an active node when panel/container dimensions change; fullscreen state is sourced from the Fullscreen API's `fullscreenchange` event.
+- Sidebar stage/milestone items use source data and shared task-only `getProgress`; Radix tooltip portals expose stage progress/version and milestone scope only when configured. Current stage is read from `projectConfig.currentStageId`; viewed stage is separately derived from the active node's section ID.
+- The status bar reports shared full-project task progress, indexed node/stage/milestone totals, layout Shown Nodes, selected ID and read-only status. It does not claim viewport or DOM counts.
+- Responsive CSS progressively hides lower-priority status fields and simplifies search/breadcrumbs at narrow widths. Real-device/browser sizing remains pending.
+- R04.3 audit: a basic Selected Path ancestor highlight exists. A Relationship Explorer, Explore from Here, depth controls and explorer exit restoration do not exist in the current source. R04.2 relationship types and iterative dependency-cycle diagnostics exist; no browser verification has been performed for those interactions.

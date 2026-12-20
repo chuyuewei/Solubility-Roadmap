@@ -1,8 +1,8 @@
+import { useEffect, useRef } from "react";
 import { Check, ChevronDown, Flag, GitBranch, Info, Workflow } from "lucide-react";
-
 import type { ReactNode } from "react";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
-import { Hint } from "@/components/ui/tooltip";
 
 import { projectConfig } from "@/config/project";
 
@@ -12,7 +12,8 @@ import { milestones } from "@/data/milestones";
 
 import { usePreference } from "@/hooks/usePreference";
 
-import { getProgress } from "@/lib/progress";
+import { getProgress, statusLabels } from "@/lib/progress";
+import { getRoadmapItem } from "@/lib/roadmap-index";
 
 import type { RoadmapItem } from "@/types/roadmap";
 
@@ -24,6 +25,7 @@ interface SidebarProps {
   onRoadmapRoot: () => void;
 
   onProjectOverview: () => void;
+  projectOverviewOpen: boolean;
 }
 
 interface NavigationGroupProps {
@@ -32,6 +34,7 @@ interface NavigationGroupProps {
   count: number;
 
   storageKey: string;
+  revealKey?: string | null;
 
   children: ReactNode;
 }
@@ -40,9 +43,11 @@ function NavigationGroup({
   title,
   count,
   storageKey,
+  revealKey,
   children,
 }: NavigationGroupProps) {
   const [open, setOpen] = usePreference(storageKey, true);
+  useEffect(() => { if (revealKey) setOpen(true); }, [revealKey, setOpen]);
 
   return (
     <section className="slb-navigation-group">
@@ -53,6 +58,7 @@ function NavigationGroup({
           setOpen((previous) => !previous);
         }}
         aria-expanded={open}
+        aria-controls={`nav-group-${storageKey}`}
       >
         <span>{title}</span>
 
@@ -65,7 +71,7 @@ function NavigationGroup({
         />
       </button>
 
-      {open && <div className="slb-group-content">{children}</div>}
+      <div id={`nav-group-${storageKey}`} className="slb-group-content" hidden={!open}>{children}</div>
     </section>
   );
 }
@@ -90,16 +96,15 @@ function StageLink({ stage, index, active, onSelect }: StageLinkProps) {
   const number = String(index + 1).padStart(2, "0");
 
   return (
-    <Hint
-      side="right"
-      label={`${stage.title} · ` + `${progress.completed}/${progress.total}`}
-    >
+    <Tooltip>
+      <TooltipTrigger asChild>
       <button
         type="button"
         className="slb-navigation-item"
         data-active={active}
         data-current={current}
-        aria-current={active ? "page" : undefined}
+        data-nav-id={stage.id}
+        aria-current={active ? "location" : undefined}
         onClick={onSelect}
       >
         <span className="slb-stage-number">
@@ -112,12 +117,7 @@ function StageLink({ stage, index, active, onSelect }: StageLinkProps) {
 
         <span className="slb-navigation-title">{stage.title}</span>
 
-        {current && !completed && (
-          <span
-            className="slb-current-indicator"
-            aria-label="Current development stage"
-          />
-        )}
+        {current && <span className="slb-current-indicator" title="Current development stage" aria-hidden="true" />}
 
         {!current && !completed && progress.percentage > 0 && (
           <span className="slb-navigation-progress">
@@ -125,19 +125,29 @@ function StageLink({ stage, index, active, onSelect }: StageLinkProps) {
           </span>
         )}
       </button>
-    </Hint>
+      </TooltipTrigger>
+      <TooltipContent side="right" className="slb-sidebar-detail-tooltip">
+        <strong>{stage.title}</strong><span>Stage {number} · {statusLabels[stage.status]}{current ? " · Current development stage" : ""}</span>
+        {progress.total > 0 ? <><span>{progress.completed} / {progress.total} tasks · {progress.percentage}%</span><span className="slb-tooltip-progress"><i style={{ width: `${progress.percentage}%` }}/></span></> : <span>No tasks configured</span>}
+        {stage.version && <span>Target version <b>{stage.version}</b></span>}
+        <small>Click to locate stage</small>
+      </TooltipContent>
+    </Tooltip>
   );
 }
 
-export function Sidebar({ active, onSelect, onRoadmapRoot, onProjectOverview }: SidebarProps) {
+export function Sidebar({ active, onSelect, onRoadmapRoot, onProjectOverview, projectOverviewOpen }: SidebarProps) {
   const progress = getProgress(stages);
-
-  const activeStage = stages.find((stage) => {
-    return (
-      stage.id === active ||
-      stage.children?.some((child) => child.id === active)
-    );
-  });
+  const scrollRef = useRef<HTMLElement>(null);
+  const currentStage = stages.find(stage => stage.id === projectConfig.currentStageId);
+  useEffect(() => {
+    let secondFrame = 0;
+    const firstFrame = requestAnimationFrame(() => { secondFrame = requestAnimationFrame(() => {
+      const target = [...(scrollRef.current?.querySelectorAll<HTMLElement>("[data-nav-id]") ?? [])].find(element => element.dataset.navId === active);
+      target?.scrollIntoView({ block: "nearest" });
+    }); });
+    return () => { cancelAnimationFrame(firstFrame); cancelAnimationFrame(secondFrame); };
+  }, [active]);
 
   return (
     <aside className="slb-sidebar" aria-label="Roadmap navigation">
@@ -155,7 +165,8 @@ export function Sidebar({ active, onSelect, onRoadmapRoot, onProjectOverview }: 
         <div className="slb-project-status">
           <span className="slb-stage-status-dot" />
 
-          {projectConfig.gameStatus}
+          <span>Current stage</span>
+          <strong>{currentStage?.title ?? projectConfig.gameStatus}</strong>
         </div>
 
         <div className="slb-progress-section">
@@ -195,7 +206,7 @@ export function Sidebar({ active, onSelect, onRoadmapRoot, onProjectOverview }: 
 
       {/* Navigation */}
 
-      <nav className="slb-sidebar-scroll">
+      <nav className="slb-sidebar-scroll" ref={scrollRef}>
         <section className="slb-navigation-group slb-general-group">
           <div className="slb-group-heading">General</div>
           <button
@@ -211,6 +222,8 @@ export function Sidebar({ active, onSelect, onRoadmapRoot, onProjectOverview }: 
           <button
             type="button"
             className="slb-navigation-item"
+            data-active={projectOverviewOpen}
+            aria-current={projectOverviewOpen ? "page" : undefined}
             onClick={onProjectOverview}
           >
             <Info size={15} strokeWidth={1.7} />
@@ -222,13 +235,14 @@ export function Sidebar({ active, onSelect, onRoadmapRoot, onProjectOverview }: 
           title="Development"
           count={stages.length}
           storageKey="navigation-development"
+          revealKey={stages.some(stage => stage.id === active) ? active : null}
         >
           {stages.map((stage, index) => (
             <StageLink
               key={stage.id}
               stage={stage}
               index={index}
-              active={activeStage?.id === stage.id}
+              active={active === stage.id}
               onSelect={() => onSelect(stage)}
             />
           ))}
@@ -238,20 +252,22 @@ export function Sidebar({ active, onSelect, onRoadmapRoot, onProjectOverview }: 
           title="Milestones"
           count={milestones.length}
           storageKey="navigation-milestones"
+          revealKey={milestones.some(milestone => milestone.id === active) ? active : null}
         >
           {milestones.map((milestone) => {
             const completed = milestone.status === "completed";
+            const scopedItems = (milestone.scopeIds ?? []).map(id => getRoadmapItem(id)).filter((item): item is RoadmapItem => Boolean(item));
+            const scopeProgress = getProgress(scopedItems);
 
             return (
-              <Hint
-                key={milestone.id}
-                side="right"
-                label={`${milestone.title} · ` + `${milestone.version ?? ""}`}
-              >
+              <Tooltip key={milestone.id}>
+                <TooltipTrigger asChild>
                 <button
                   type="button"
                   className="slb-navigation-item"
                   data-active={active === milestone.id}
+                  data-nav-id={milestone.id}
+                  aria-current={active === milestone.id ? "location" : undefined}
                   onClick={() => onSelect(milestone)}
                 >
                   <Flag
@@ -260,11 +276,17 @@ export function Sidebar({ active, onSelect, onRoadmapRoot, onProjectOverview }: 
                     className={completed ? "text-success" : "text-muted-foreground"}
                   />
 
-                  <span className="slb-navigation-title">
-                    {milestone.title}
-                  </span>
+                  <span className="slb-navigation-title">{milestone.title}</span>
+                  {milestone.version && <span className="slb-milestone-version">{milestone.version}</span>}
                 </button>
-              </Hint>
+                </TooltipTrigger>
+                <TooltipContent side="right" className="slb-sidebar-detail-tooltip">
+                  <strong>{milestone.title}</strong>
+                  <span>{statusLabels[milestone.status]}</span>
+                  {milestone.version && <span>Target version <b>{milestone.version}</b></span>}
+                  {milestone.scopeIds?.length ? (scopeProgress.total ? <><span>{scopeProgress.completed} / {scopeProgress.total} scope tasks · {scopeProgress.percentage}%</span><span className="slb-tooltip-progress"><i style={{ width: `${scopeProgress.percentage}%` }}/></span></> : <span>Configured scope has no task leaves</span>) : <span>Scope not configured</span>}
+                </TooltipContent>
+              </Tooltip>
             );
           })}
         </NavigationGroup>

@@ -93,6 +93,7 @@ export default function App() {
   );
 
   const [mobileSidebar, setMobileSidebar] = useState(false);
+  const mobileSidebarReturnFocus = useRef<HTMLElement | null>(null);
 
   const [minimap, setMinimap] = usePreference<boolean>(
     "show-minimap",
@@ -165,33 +166,22 @@ export default function App() {
     isFullscreen,
 
     toggleFullscreen,
+    error: fullscreenError,
   } = useFullscreen();
 
   const sidebarOpen = mobile ? mobileSidebar : desktopSidebar;
 
   useEffect(() => {
-    const media = window.matchMedia("(max-width: 900px)");
-
-    function handleChange(event: MediaQueryListEvent) {
-      setMobile(event.matches);
-
-      setMobileSidebar(false);
-    }
-
-    media.addEventListener(
-      "change",
-
-      handleChange,
-    );
-
+    if (!mobile || !mobileSidebar) return;
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    mobileSidebarReturnFocus.current = previous ?? document.querySelector<HTMLElement>(".workspace-header [aria-label='Toggle sidebar']");
+    document.querySelector<HTMLElement>(".slb-sidebar button")?.focus();
     return () => {
-      media.removeEventListener(
-        "change",
-
-        handleChange,
-      );
+      const restore = mobileSidebarReturnFocus.current;
+      if (restore?.isConnected) restore.focus();
+      mobileSidebarReturnFocus.current = null;
     };
-  }, []);
+  }, [mobile, mobileSidebar]);
 
   useEffect(() => {
     if (selected) {
@@ -780,6 +770,7 @@ export default function App() {
             sidebarOpen={sidebarOpen}
             fullscreen={isFullscreen}
             fullscreenSupported={fullscreenSupported}
+            fullscreenError={fullscreenError}
             onToggleSidebar={toggleSidebar}
             onSearch={openSearch}
             onFullscreen={toggleFullscreen}
@@ -805,6 +796,7 @@ export default function App() {
                 onSelect={navigateToNode}
                 onRoadmapRoot={goToRoadmapRoot}
                 onProjectOverview={openProjectOverview}
+                projectOverviewOpen={overviewOpen}
               />
             )}
 
@@ -860,7 +852,7 @@ export default function App() {
             )}
           </main>
 
-          <StatusBar visibleNodes={visibleCount} selectedId={selected?.id} />
+          <StatusBar visibleNodes={visibleCount} selectedId={selected?.id} focusActive={Boolean(focusRoot)} />
 
           <RoadmapSearch
             open={searchOpen}

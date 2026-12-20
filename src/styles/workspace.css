@@ -1065,3 +1065,70 @@
   .slb-internal-label { font-size: 9px; }
   .slb-sidebar-footer { padding-inline: 12px; }
 }
+
+/* R05.1 shell refinements: keep the work area measurable and controls compact. */
+.app-shell { min-width: 0; min-height: 0; }
+.workspace-header { min-width: 0; }
+.workspace-header-left { flex: 1 1 auto; overflow: hidden; }
+.workspace-header-right { flex: 0 0 auto; }
+.workspace-brand { flex: 0 0 auto; gap: 8px; }
+.workspace-brand span { font-size: 12.5px; font-weight: 650; letter-spacing: .1em; }
+.workspace-breadcrumb { flex: 0 1 auto; gap: 7px; min-width: 0; white-space: nowrap; }
+.workspace-breadcrumb svg { flex: 0 0 auto; width: 11px; height: 11px; }
+.workspace-search { width: clamp(176px, 21vw, 270px); flex: 0 1 270px; min-width: 0; }
+.workspace-search:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.workspace-icon-button[aria-disabled="true"] { opacity: .48; cursor: not-allowed; }
+.slb-sidebar { min-width: 0; }
+.slb-project-overview { flex: 0 0 auto; padding: 17px 18px 18px; }
+.slb-project-heading { margin-bottom: 11px; }
+.slb-project-status { gap: 6px; margin-top: 7px; font-size: 11px; }
+.slb-project-status strong { min-width: 0; overflow: hidden; color: var(--text-secondary); font-size: 11px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.slb-progress-section { margin-top: 16px; }
+.slb-progress-track { margin-top: 7px; }
+.slb-progress-caption { margin-top: 7px; font-variant-numeric: tabular-nums; }
+.slb-sidebar-scroll { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+.slb-group-content[hidden] { display: none; }
+.slb-navigation-item[data-current="true"] { --current-stage-color: var(--accent); }
+.slb-navigation-item[data-active="true"] { background: color-mix(in srgb, var(--accent) 7%, var(--border-subtle)); }
+.slb-navigation-item:focus-visible,
+.slb-group-trigger:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+.slb-milestone-version { flex: 0 0 auto; color: var(--muted-foreground); font: 10px/1.2 var(--font-family-mono); font-variant-numeric: tabular-nums; }
+.slb-sidebar-detail-tooltip { display: flex; flex-direction: column; align-items: stretch; gap: 6px; width: 238px; padding: 10px 12px; font-size: 10.5px; line-height: 1.4; }
+.slb-sidebar-detail-tooltip strong { color: var(--foreground); font-size: 11.5px; font-weight: 600; }
+.slb-sidebar-detail-tooltip span { color: var(--text-secondary); }
+.slb-sidebar-detail-tooltip b { float: right; font-family: var(--font-family-mono); font-weight: 500; }
+.slb-sidebar-detail-tooltip small { padding-top: 4px; border-top: 1px solid var(--border); color: var(--muted-foreground); font-size: 9px; }
+.slb-tooltip-progress { height: 3px; overflow: hidden; border-radius: 999px; background: var(--border); }
+.slb-tooltip-progress i { display: block; height: 100%; background: var(--accent); }
+.slb-status-bar { min-width: 0; }
+.slb-status-left, .slb-status-right { min-width: 0; gap: clamp(8px, 1.05vw, 15px); }
+.slb-status-item { min-width: 0; }
+.slb-status-progress, .slb-status-tasks, .slb-status-context-label { cursor: help; }
+.slb-selected-id { display: block; max-width: min(22vw, 220px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+@media (max-height: 700px) and (min-width: 901px) {
+  .slb-project-overview { padding-block: 12px 13px; }
+  .slb-progress-section { margin-top: 11px; }
+  .slb-sidebar-scroll { padding-top: 7px; padding-bottom: 12px; }
+  .slb-navigation-group { margin-top: 12px; }
+  .slb-sidebar-footer { height: 40px; }
+}
+@media (max-width: 1200px) {
+  .slb-status-stages, .slb-status-milestones { display: none; }
+}
+@media (max-width: 650px) {
+  .slb-status-context-label { display: none; }
+  .slb-status-left, .slb-status-right { gap: 8px; }
+  .slb-status-bar { gap: 8px; padding-inline: 10px; }
+  .slb-status-progress, .slb-status-tasks, .slb-status-item { font-size: 10px; }
+  .slb-sidebar-detail-tooltip { width: min(238px, calc(100vw - 32px)); }
+}
+@media (max-width: 420px) {
+  .workspace-brand { gap: 5px; }
+  .workspace-brand span { letter-spacing: .06em; }
+  .slb-status-progress { display: none; }
+  .slb-status-right { margin-left: auto; }
+}
+@media (max-width: 650px) {
+  .workspace-search { flex: 0 0 31px; min-width: 31px; }
+}
