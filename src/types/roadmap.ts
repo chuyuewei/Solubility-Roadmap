@@ -66,8 +66,19 @@ export interface AssetTechnicalSpecifications {
   notes?: string[];
 }
 
+export interface AssetKeywordGroup { id: "general" | "specific" | "style" | "optimized" | "roblox" | "reference" | "tutorial"; label?: string; keywords: string[] }
+
+export type ProductionPhaseId = string;
+export interface ProductionPhase { id: ProductionPhaseId; title: string; description?: string; taskIds: string[]; optional?: boolean }
+export interface ProductionToolReference { toolId: string; role?: string; required?: boolean; version?: string }
+export interface AssetDeliverable { id: string; title: string; category: "source" | "export" | "game_asset" | "configuration" | "documentation" | "other"; expectedFormat?: string; suggestedFilename?: string; description?: string; required?: boolean; relatedTaskId?: string; recordedStatus?: "expected" | "prepared" | "verified" | "missing" | "not_applicable" }
+export interface ProductionMetric { id: string; label: string; unit?: string; target?: number; minimum?: number; maximum?: number; actual?: number; comparison?: "max" | "min" | "equal" | "range" | "manual"; notes?: string }
+export interface AssetProductionMetadata { workflowId?: string; workflowLabel?: string; phases?: ProductionPhase[]; productionTools?: ProductionToolReference[]; metrics?: ProductionMetric[]; deliverables?: AssetDeliverable[]; importRequirements?: string[]; integrationRequirements?: string[]; testingNotes?: string[]; acceptanceCriteria?: string[]; notes?: string[] }
+
 export interface AssetMetadata {
   category: string;
+  keywordGroups?: AssetKeywordGroup[];
+  production?: AssetProductionMetadata;
   subcategory?: string;
   tags?: string[];
   acquisitionMethod?: AssetAcquisitionMethod;

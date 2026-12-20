@@ -16,6 +16,7 @@ import { NodeProgress } from "@/components/nodes/NodeProgress";
 import { InspectorOverview } from "@/components/inspector/InspectorOverview";
 
 import { InspectorTasks } from "@/components/inspector/InspectorTasks";
+import { InspectorProduction } from "@/components/inspector/InspectorProduction";
 
 import { InspectorResources } from "@/components/inspector/InspectorResources";
 
@@ -595,11 +596,9 @@ export function Inspector({
       <div ref={scrollRef} className="slb-ins-scroll">
         {tab === "overview" && <InspectorOverview item={item} />}
 
-        {tab === "tasks" && (
-          <InspectorTasks key={item.id} item={item} onNavigate={onNavigate} />
-        )}
+        {tab === "tasks" && (item.type === "asset" ? <InspectorProduction key={item.id} item={item} onNavigate={onNavigate} /> : <InspectorTasks key={item.id} item={item} onNavigate={onNavigate} />)}
 
-        {tab === "resources" && <InspectorResources item={item} />}
+        {tab === "resources" && <InspectorResources key={item.id} item={item} />}
 
         {tab === "related" && (
           <InspectorRelated item={item} onNavigate={onNavigate} />

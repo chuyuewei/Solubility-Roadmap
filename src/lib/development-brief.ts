@@ -27,6 +27,8 @@ export function formatDevelopmentBrief(item: RoadmapItem, index: Pick<RoadmapInd
       if (rows.length) sections.push("", "## Technical Specifications", "", ...rows.map(([key, value]) => `- ${key}: ${value}`));
       const notes = bullets(specs.notes); if (notes) sections.push("", "### Specification Notes", "", notes);
     }
+    const configuredKeywords = [...new Set([...(item.keywords ?? []), ...(asset.keywordGroups ?? []).flatMap(group => group.keywords)].map(value => value.trim()).filter(Boolean))];
+    if (configuredKeywords.length) sections.push("", "## Configured Search Keywords", "", ...configuredKeywords.map(value => `- ${value}`));
     const sources = (asset.sources ?? []).map(source => [source.name ?? source.platform ?? "Source", source.author ? `by ${source.author}` : "", source.licenseName ? `License: ${source.licenseName} (${source.licenseStatus ?? "unverified"})` : source.licenseStatus ? `License status: ${source.licenseStatus}` : "", source.url && safeUrl(source.url) ? `<${safeUrl(source.url)}>` : ""].filter(Boolean).join(" — "));
     if (sources.length) sections.push("", "## Sources & License", "", ...sources.map(source => `- ${source}`));
   }

@@ -1,168 +1,61 @@
-import { useState } from "react";
-import { BookOpen, ExternalLink, Globe, Search } from "lucide-react";
-
-import {
-  InspectorEmpty,
-  InspectorSection,
-} from "@/components/inspector/InspectorShared";
-
+import { useMemo, useState } from "react";
+import { BookOpen, ExternalLink, Globe, Search, Copy, ChevronDown } from "lucide-react";
+import { InspectorEmpty, InspectorSection } from "@/components/inspector/InspectorShared";
 import type { RoadmapItem } from "@/types/roadmap";
+import { usePreference } from "@/hooks/usePreference";
+import { buildSearchAction, getKeywords, getSearchPlatform, normalizeKeyword, recommendPlatforms, SEARCH_PLATFORMS, type SearchIntent } from "@/lib/asset-discovery";
 
-interface InspectorResourcesProps {
-  item: RoadmapItem;
-}
-
-function parseExternalUrl(value: string): URL | null {
-  try {
-    const url = new URL(value);
-
-    if (url.protocol !== "https:" && url.protocol !== "http:") {
-      return null;
-    }
-
-    if (url.username || url.password) {
-      return null;
-    }
-
-    return url;
-  } catch {
-    return null;
-  }
-}
-
-const searchPlatforms = [
-  { id: "roblox", label: "Roblox Creator Store", url: (q: string) => `https://create.roblox.com/store/models?keyword=${encodeURIComponent(q)}` },
-  { id: "sketchfab", label: "Sketchfab", url: (q: string) => `https://sketchfab.com/search?type=models&q=${encodeURIComponent(q)}` },
-  { id: "ambientcg", label: "ambientCG", url: (q: string) => `https://ambientcg.com/list?search=${encodeURIComponent(q)}` },
-  { id: "freesound", label: "Freesound", url: (q: string) => `https://freesound.org/search/?q=${encodeURIComponent(q)}` },
-  { id: "fab", label: "Fab", url: (q: string) => `https://www.fab.com/search?q=${encodeURIComponent(q)}` },
-  { id: "google", label: "Web search", url: (q: string) => `https://www.google.com/search?q=${encodeURIComponent(q)}` },
-];
+interface InspectorResourcesProps { item: RoadmapItem }
+function parseExternalUrl(value: string): URL | null { try { const url = new URL(value); return url.protocol === "https:" && !url.username && !url.password ? url : null; } catch { return null; } }
 
 export function InspectorResources({ item }: InspectorResourcesProps) {
-  const [platformId, setPlatformId] = useState(item.type === "asset" && /audio|sound/i.test(item.title) ? "freesound" : item.type === "asset" ? "roblox" : "google");
+  const isAsset = item.type === "asset";
+  const [intent, setIntent] = useState<SearchIntent>(item.type === "asset" ? "assets" : "tutorials");
+  const recommendations = recommendPlatforms(item, intent);
+  const [platformId, setPlatformId] = useState(recommendations[0]?.id ?? "google");
+  const [recentIds, setRecentIds] = usePreference<string[]>("asset-search-recent-platforms", []);
+  const platform = getSearchPlatform(platformId);
+  const keywords = getKeywords(item);
   const resources = item.resources ?? [];
+  const assetSources = isAsset ? item.asset?.sources ?? [] : [];
+  const [platformQuery, setPlatformQuery] = useState("");
+  const [query, setQuery] = useState("");
+  const [composerOpen, setComposerOpen] = useState(false);
+  const [selectedModifiers, setSelectedModifiers] = useState<string[]>([]);
+  const [feedback, setFeedback] = useState("");
+  const filteredPlatforms = useMemo(() => SEARCH_PLATFORMS.filter(entry => `${entry.name} ${entry.category} ${entry.aliases.join(" ")}`.toLocaleLowerCase().includes(platformQuery.trim().toLocaleLowerCase())), [platformQuery]);
+  const intentKeywords = keywords;
+  const modifiers = /audio|sound|music/i.test(item.asset?.category ?? "") ? ["industrial","mechanical","ambient","loop","Roblox"] : /material|texture/i.test(item.asset?.category ?? "") ? ["PBR","seamless","tileable","concrete","metal","1K","2K","4K"] : /icon|ui|font/i.test(item.asset?.category ?? "") ? ["minimal","outline","filled","monochrome","vector","transparent"] : ["industrial","modern","military","low poly","game ready","optimized","modular","Blender","Roblox"];
+  const currentQuery = query.trim() || keywords[0] || item.title;
+  const composedQuery = [...selectedModifiers, currentQuery].filter((value,index,array)=>array.findIndex(other=>normalizeKeyword(other)===normalizeKeyword(value))===index).join(" ");
+  const rememberPlatform = () => setRecentIds(previous => [platformId,...previous.filter(id=>id!==platformId&&SEARCH_PLATFORMS.some(entry=>entry.id===id))].slice(0,5));
+  const copy = async (text: string, label: string) => { try { if (!navigator.clipboard?.writeText || !window.isSecureContext) throw new Error("clipboard unavailable"); await navigator.clipboard.writeText(text); setFeedback(`${label} copied`); } catch { setFeedback("Clipboard unavailable. Select and copy the text manually."); } };
+  const directAction = (value: string) => buildSearchAction(platformId,value);
+  const history = [...new Set(recentIds)].map(id=>SEARCH_PLATFORMS.find(entry=>entry.id===id)).filter((entry):entry is typeof SEARCH_PLATFORMS[number]=>Boolean(entry));
+  const hasContent = resources.length>0 || keywords.length>0 || assetSources.length>0;
 
-  const keywords = [
-    ...new Set(
-      (item.keywords ?? []).map((keyword) => keyword.trim()).filter(Boolean),
-    ),
-  ];
-
-  const assetSources = item.type === "asset" ? item.asset?.sources ?? [] : [];
-
-  if (!resources.length && !keywords.length && !assetSources.length) {
-    return (
-      <InspectorEmpty
-        icon={BookOpen}
-        title="No resources"
-        description="No reference links or search keywords have been added to this node."
-      />
-    );
-  }
-
-  return (
-    <div className="slb-ins-content">
-      {assetSources.length > 0 && <InspectorSection title="Asset source records" icon={Globe} count={assetSources.length}><div className="slb-ins-resource-list">{assetSources.map((source, index) => {
-        const url = source.url ? parseExternalUrl(source.url) : null;
-        return <div className="slb-ins-invalid-resource" key={`${source.externalId ?? source.name ?? "asset-source"}-${index}`}>
-          <strong>{source.name ?? source.platform ?? "Source not specified"}</strong>
-          {source.author && <span>Author: {source.author}</span>}
-          {source.externalId && <span>External ID: {source.externalId}</span>}
-          {source.licenseName && <span>License: {source.licenseName} · {source.licenseStatus ?? "unverified"}</span>}
-          {!source.licenseName && <span>License status: {source.licenseStatus ?? "unverified"}</span>}
-          {url && <a href={url.href} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">Open source</a>}
-          {source.licenseUrl && parseExternalUrl(source.licenseUrl) && <a href={parseExternalUrl(source.licenseUrl)!.href} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">License details</a>}
-          {source.attribution && <span>{source.attribution}</span>}
-        </div>;
-      })}</div></InspectorSection>}
-
-      {resources.length > 0 && (
-        <InspectorSection
-          title="Reference links"
-          icon={Globe}
-          count={resources.length}
-        >
-          <div className="slb-ins-resource-list">
-            {resources.map((resource, index) => {
-              const url = parseExternalUrl(resource.url);
-
-              if (!url) {
-                return (
-                  <div
-                    key={`${index}:${resource.title}`}
-                    className="slb-ins-invalid-resource"
-                  >
-                    <strong>{resource.title}</strong>
-
-                    <span>Invalid resource URL</span>
-                  </div>
-                );
-              }
-
-              return (
-                <a
-                  key={`${index}:${resource.url}`}
-                  className="slb-ins-resource"
-                  href={url.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  referrerPolicy="no-referrer"
-                >
-                  <div className="slb-ins-resource-icon">
-                    <Globe size={17} strokeWidth={1.6} />
-                  </div>
-
-                  <div className="slb-ins-resource-content">
-                    <div className="slb-ins-resource-title">
-                      {resource.title}
-                    </div>
-
-                    <div className="slb-ins-resource-domain">
-                      {url.hostname}
-                    </div>
-
-                    {resource.description && (
-                      <div
-                        className="slb-ins-resource-description"
-                        lang="zh-CN"
-                      >
-                        {resource.description}
-                      </div>
-                    )}
-                  </div>
-
-                  <ExternalLink size={14} strokeWidth={1.6} />
-                </a>
-              );
-            })}
-          </div>
-        </InspectorSection>
-      )}
-
-      {keywords.length > 0 && (
-        <InspectorSection
-          title={item.type === "asset" ? "Asset search" : "Search keywords"}
-          icon={Search}
-          count={keywords.length}
-        >
-          <label className="slb-ins-platform-picker">
-            <span>Search platform</span>
-            <select value={platformId} onChange={(event) => setPlatformId(event.target.value)}>
-              {searchPlatforms.map((platform) => <option key={platform.id} value={platform.id}>{platform.label}</option>)}
-            </select>
-          </label>
-          <div className="slb-ins-keywords">
-            {keywords.map((keyword) => {
-              const platform = searchPlatforms.find((entry) => entry.id === platformId) ?? searchPlatforms[0];
-              return <a key={keyword} className="slb-ins-keyword" href={platform.url(keyword)} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">
-                <Search size={12} strokeWidth={1.7} /><span>{keyword}</span><ExternalLink size={11}/>
-              </a>;
-            })}
-          </div>
-          <p className="slb-ins-caption">Search opens the selected platform in a new tab. Check each listing’s license before use.</p>
-        </InspectorSection>
-      )}
-    </div>
-  );
+  return <div className="slb-ins-content slb-discovery">
+    {assetSources.length>0 && <InspectorSection title="Recorded asset sources" icon={Globe} count={assetSources.length}><div className="slb-ins-resource-list">{assetSources.map((source,index)=>{const url=source.url?parseExternalUrl(source.url):null;return <div className="slb-ins-invalid-resource" key={`${source.externalId??source.name??"source"}-${index}`}><strong>{source.name??source.platform??"Source not specified"}</strong>{source.author&&<span>Author: {source.author}</span>}{source.externalId&&<span>External ID: {source.externalId}</span>}<span>License: {source.licenseName??"Not recorded"} · {source.licenseStatus??"unverified"}</span>{url&&<a href={url.href} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">Open source</a>}</div>})}</div></InspectorSection>}
+    {isAsset && <InspectorSection title="Asset discovery" icon={Search}>
+      <div className="slb-discovery-intents" role="group" aria-label="Discovery intent">{(["assets","references","tutorials"] as const).map(value=><button type="button" key={value} aria-pressed={intent===value} data-active={intent===value} onClick={()=>{setIntent(value);setSelectedModifiers([]);const next=recommendPlatforms(item,value)[0];if(next)setPlatformId(next.id)}}>{value[0].toUpperCase()+value.slice(1)}</button>)}</div>
+      {intent==="references"&&<p className="slb-ins-caption">Visual reference only. Usage rights must be checked separately.</p>}
+      {intent==="tutorials"&&<p className="slb-ins-caption">Review third-party files and scripts before use.</p>}
+      <label className="slb-discovery-search"><span>Find a platform</span><input type="search" value={platformQuery} onChange={event=>setPlatformQuery(event.target.value)} placeholder="Search platforms" aria-label="Search platforms"/><select aria-label="Selected search platform" value={platformId} onChange={event=>setPlatformId(event.target.value)}>{filteredPlatforms.map(entry=><option key={entry.id} value={entry.id}>{entry.name} · {entry.capability==="direct"?"Direct search":"Website"}</option>)}</select></label>
+      <p className="slb-discovery-platform"><strong>{platform.name}</strong><span>{platform.capability==="direct"?"Direct search":"Official website fallback"}</span></p>
+      <div className="slb-discovery-recommendations"><span>Recommended</span>{recommendations.slice(0,4).map(entry=><button type="button" key={entry.id} data-active={entry.id===platformId} onClick={()=>setPlatformId(entry.id)}>{entry.name}</button>)}</div>
+      {history.length>0&&<div className="slb-ins-caption">Recent: {history.map((entry,index)=><button className="slb-inline-link" type="button" key={entry.id} onClick={()=>setPlatformId(entry.id)}>{index?" · ":""}{entry.name}</button>)}</div>}
+      <div className="slb-discovery-keywords"><div className="slb-discovery-heading">Search keywords <span>{intentKeywords.length}</span><button type="button" onClick={()=>void copy(intentKeywords.join("\n"),"Keywords")} disabled={!intentKeywords.length}>Copy all</button></div>
+        {intentKeywords.length?intentKeywords.map(keyword=>{const action=directAction(keyword);const destination=action.kind==="direct"?action.url:null;return <div className="slb-discovery-keyword" key={keyword}><span>{keyword}</span><button type="button" aria-label={`Copy keyword ${keyword}`} onClick={()=>void copy(keyword,"Keyword")}><Copy size={13}/></button>{destination?<a href={destination} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" aria-label={`Search ${keyword} on ${platform.name}`} onClick={rememberPlatform}><ExternalLink size={13}/></a>:<a href={platform.officialUrl} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" aria-label={`Open ${platform.name} website`} onClick={rememberPlatform}><ExternalLink size={13}/></a>}</div>}):<p className="slb-ins-caption">No configured keywords. The node title is available as a starting query.</p>}
+      </div>
+      {platform.capability==="website"&&<p className="slb-ins-caption">Direct search is unavailable. Copy a keyword and search on the official website.</p>}
+      <div className="slb-custom-search"><label htmlFor={`discovery-query-${item.id}`}>Custom search</label><div><input id={`discovery-query-${item.id}`} value={query} maxLength={300} onChange={event=>setQuery(event.target.value)} onKeyDown={event=>{if(event.key==="Enter"&&!event.nativeEvent.isComposing&&composedQuery.trim()){const action=buildSearchAction(platformId,composedQuery);if(action.kind==="direct"){rememberPlatform();window.open(action.url,"_blank","noopener,noreferrer")}else void copy(composedQuery,"Query")}}} placeholder={keywords[0]??item.title}/><button type="button" disabled={!query.trim()} onClick={()=>void copy(composedQuery,"Query")} aria-label="Copy custom query"><Copy size={14}/></button><button type="button" disabled={!query.trim()} onClick={()=>{const action=buildSearchAction(platformId,composedQuery);if(action.kind==="direct"){rememberPlatform();window.open(action.url,"_blank","noopener,noreferrer")}else if(action.kind==="website"){rememberPlatform();window.open(action.url,"_blank","noopener,noreferrer")}}} aria-label={platform.capability==="direct"?`Search on ${platform.name}`:`Open ${platform.name} website`}><Search size={14}/></button></div><span className="slb-ins-caption">{platform.capability==="direct"?"Search opens in a new tab.":"Copy the query, then open the official site."}</span></div>
+      <button className="slb-discovery-composer-toggle" type="button" aria-expanded={composerOpen} onClick={()=>setComposerOpen(value=>!value)}>Search Composer <ChevronDown size={14}/></button>
+      {composerOpen&&<div className="slb-discovery-composer"><p>Add temporary search modifiers; these do not change roadmap data.</p><div>{modifiers.map(modifier=><button type="button" key={modifier} aria-pressed={selectedModifiers.some(value=>normalizeKeyword(value)===normalizeKeyword(modifier))} onClick={()=>setSelectedModifiers(values=>values.some(value=>normalizeKeyword(value)===normalizeKeyword(modifier))?values.filter(value=>normalizeKeyword(value)!==normalizeKeyword(modifier)):[...values,modifier])}>{modifier}</button>)}</div><output>{composedQuery}</output><button type="button" onClick={()=>setSelectedModifiers([])}>Reset modifiers</button></div>}
+      {feedback&&<p role="status" aria-live="polite" className="slb-ins-caption">{feedback}</p>}
+      <p className="slb-ins-caption">Check license, usage, modification and platform requirements before integration.</p>
+    </InspectorSection>}
+    {!isAsset&&keywords.length>0&&<InspectorSection title="Search keywords" icon={Search} count={keywords.length}><label className="slb-discovery-search"><span>Search platform</span><input type="search" value={platformQuery} onChange={event=>setPlatformQuery(event.target.value)} placeholder="Filter platforms" aria-label="Filter platforms"/><select value={platformId} aria-label="Search platform" onChange={event=>setPlatformId(event.target.value)}>{filteredPlatforms.filter(entry=>entry.intents.includes("tutorials")||entry.id==="google").map(entry=><option key={entry.id} value={entry.id}>{entry.name}</option>)}</select></label><div className="slb-discovery-keywords">{keywords.map(keyword=>{const action=buildSearchAction(platformId,keyword);return <div className="slb-discovery-keyword" key={keyword}><span>{keyword}</span><button type="button" aria-label={`Copy keyword ${keyword}`} onClick={()=>void copy(keyword,"Keyword")}><Copy size={13}/></button>{action.kind==="direct"?<a href={action.url} target="_blank" rel="noopener noreferrer" aria-label={`Search ${keyword} on ${platform.name}`} onClick={rememberPlatform}><ExternalLink size={13}/></a>:<a href={platform.officialUrl} target="_blank" rel="noopener noreferrer" aria-label={`Open ${platform.name}`} onClick={rememberPlatform}><ExternalLink size={13}/></a>}</div>})}</div><div className="slb-custom-search"><label htmlFor={`resource-query-${item.id}`}>Custom search</label><div><input id={`resource-query-${item.id}`} value={query} maxLength={300} onChange={event=>setQuery(event.target.value)} placeholder={keywords[0]??item.title}/><button type="button" disabled={!query.trim()} onClick={()=>void copy(query,"Query")} aria-label="Copy query"><Copy size={14}/></button><button type="button" disabled={!query.trim()||platform.capability!=="direct"} onClick={()=>{const action=buildSearchAction(platformId,query);if(action.kind==="direct"){rememberPlatform();window.open(action.url,"_blank","noopener,noreferrer")}}} aria-label="Search query"><Search size={14}/></button></div></div></InspectorSection>}
+    {hasContent&&resources.length>0&&<InspectorSection title="Configured resources" icon={Globe} count={resources.length}><div className="slb-ins-resource-list">{resources.map((resource,index)=>{const url=parseExternalUrl(resource.url);return url?<a key={`${index}:${url.href}`} className="slb-ins-resource" href={url.href} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"><div className="slb-ins-resource-icon"><Globe size={16}/></div><div className="slb-ins-resource-content"><div className="slb-ins-resource-title">{resource.title}</div><div className="slb-ins-resource-domain">{url.hostname}</div>{resource.description&&<div className="slb-ins-resource-description">{resource.description}</div>}</div><ExternalLink size={14}/></a>:<div className="slb-ins-invalid-resource" key={index}><strong>{resource.title}</strong><span>Invalid resource URL</span></div>})}</div></InspectorSection>}
+    {!isAsset&&!hasContent&&<InspectorEmpty icon={BookOpen} title="No resources" description="No reference links or search keywords have been added to this node."/>}
+  </div>;
 }
