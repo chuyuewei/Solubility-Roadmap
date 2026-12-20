@@ -26,8 +26,66 @@ export interface Resource {
   description?: string;
 }
 
+export type AssetAcquisitionMethod = "custom" | "external" | "commission" | "reuse" | "existing_project" | "other";
+export type AssetPriceStatus = "free" | "paid" | "unknown" | "not_applicable";
+export type AssetProductionMethod = "manual" | "ai_assisted" | "hybrid" | "modified" | "other";
+export type AssetReusability = "single_use" | "reusable" | "modular" | "unknown";
+export type PlaceholderPolicy = "allowed" | "not_allowed" | "unspecified";
+export type AssetLifecycle = "planned" | "research" | "sourcing" | "in_production" | "acquired" | "imported" | "integrated" | "validated" | "deprecated" | "replaced" | "archived";
+export type AssetLicenseStatus = "unverified" | "verified" | "restricted" | "rejected" | "not_applicable";
+export interface AssetSource { name?: string; platform?: string; url?: string; author?: string; authorUrl?: string; externalId?: string; licenseName?: string; licenseUrl?: string; licenseStatus?: AssetLicenseStatus; attribution?: string; restrictions?: string[] }
+
+/** Optional source-owned metadata for Asset nodes. Game version stays on RoadmapItem.version. */
+export interface AssetTechnicalSpecifications {
+  productionTool?: string;
+  sourceFormat?: string;
+  exportFormat?: string;
+  targetPlatform?: string;
+  triangleBudget?: number;
+  actualTriangles?: number;
+  meshCount?: number;
+  materialCount?: number;
+  textureResolution?: string;
+  dimensions?: string;
+  scale?: string;
+  pivot?: string;
+  collision?: string;
+  optimization?: string;
+  lod?: string;
+  rigCompatibility?: string;
+  duration?: string;
+  sampleRate?: string;
+  channels?: string;
+  loop?: boolean;
+  spatialAudio?: boolean;
+  resolution?: string;
+  format?: string;
+  tiling?: boolean;
+  maps?: string[];
+  transparency?: boolean;
+  notes?: string[];
+}
+
 export interface AssetMetadata {
   category: string;
+  subcategory?: string;
+  tags?: string[];
+  acquisitionMethod?: AssetAcquisitionMethod;
+  price?: { status: AssetPriceStatus; amount?: number; currency?: string; notes?: string };
+  productionMethod?: AssetProductionMethod;
+  reusability?: AssetReusability;
+  placeholderPolicy?: PlaceholderPolicy;
+  lifecycle?: AssetLifecycle;
+  assetVersion?: string;
+  targetPlatform?: string[];
+  sources?: AssetSource[];
+  technical?: AssetTechnicalSpecifications;
+  sourceName?: string;
+  sourcePlatform?: string;
+  author?: string;
+  sourceUrl?: string;
+  authorUrl?: string;
+  externalAssetId?: string;
   acquisition?: string[];
   productionTools?: string[];
   importFormats?: string[];

@@ -187,7 +187,7 @@ export function Inspector({
     {
       id: "tasks",
 
-      label: "Tasks",
+      label: item.type === "asset" ? "Production" : "Tasks",
 
       count: taskCount,
     },
@@ -195,7 +195,7 @@ export function Inspector({
     {
       id: "resources",
 
-      label: "Resources",
+      label: item.type === "asset" ? "Sources" : "Resources",
 
       count: resourceCount,
     },

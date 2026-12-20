@@ -230,6 +230,23 @@ export function getUsedByIds(assetId: string): string[] {
   return [...new Set((roadmapIndex.relationships.outgoingById.get(assetId) ?? []).filter((relation) => relation.type === "asset").map((relation) => relation.target))];
 }
 
+/** Asset nodes referenced by a consumer. Uses the canonical relationship index. */
+export function getReferencedAssetIds(nodeId: string): string[] {
+  return [...new Set((roadmapIndex.relationships.incomingById.get(nodeId) ?? []).filter(relation => relation.type === "asset").map(relation => relation.source))];
+}
+
+export function getAssetConsumers(assetId: string): RoadmapItem[] {
+  return getUsedByIds(assetId).map(id => roadmapIndex.byId.get(id)).filter((item): item is RoadmapItem => Boolean(item));
+}
+
+export function getAssetReplacementRelations(assetId: string) {
+  return [...(roadmapIndex.relationships.outgoingById.get(assetId) ?? []), ...(roadmapIndex.relationships.incomingById.get(assetId) ?? [])].filter((relation, index, all) => relation.type === "replacement" && all.findIndex(entry => entry.id === relation.id) === index);
+}
+
+export function getAssetProductionTasks(assetId: string): RoadmapItem[] {
+  return [...(roadmapIndex.byId.get(assetId)?.children ?? [])];
+}
+
 export function getDependencyReadiness(id: string): { state: "ready" | "waiting" | "unknown"; waitingFor: string[] } {
   const item = getRoadmapItem(id);
   if (!item) return { state: "unknown", waitingFor: [] };

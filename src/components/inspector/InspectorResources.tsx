@@ -49,7 +49,9 @@ export function InspectorResources({ item }: InspectorResourcesProps) {
     ),
   ];
 
-  if (!resources.length && !keywords.length) {
+  const assetSources = item.type === "asset" ? item.asset?.sources ?? [] : [];
+
+  if (!resources.length && !keywords.length && !assetSources.length) {
     return (
       <InspectorEmpty
         icon={BookOpen}
@@ -61,6 +63,20 @@ export function InspectorResources({ item }: InspectorResourcesProps) {
 
   return (
     <div className="slb-ins-content">
+      {assetSources.length > 0 && <InspectorSection title="Asset source records" icon={Globe} count={assetSources.length}><div className="slb-ins-resource-list">{assetSources.map((source, index) => {
+        const url = source.url ? parseExternalUrl(source.url) : null;
+        return <div className="slb-ins-invalid-resource" key={`${source.externalId ?? source.name ?? "asset-source"}-${index}`}>
+          <strong>{source.name ?? source.platform ?? "Source not specified"}</strong>
+          {source.author && <span>Author: {source.author}</span>}
+          {source.externalId && <span>External ID: {source.externalId}</span>}
+          {source.licenseName && <span>License: {source.licenseName} · {source.licenseStatus ?? "unverified"}</span>}
+          {!source.licenseName && <span>License status: {source.licenseStatus ?? "unverified"}</span>}
+          {url && <a href={url.href} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">Open source</a>}
+          {source.licenseUrl && parseExternalUrl(source.licenseUrl) && <a href={parseExternalUrl(source.licenseUrl)!.href} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">License details</a>}
+          {source.attribution && <span>{source.attribution}</span>}
+        </div>;
+      })}</div></InspectorSection>}
+
       {resources.length > 0 && (
         <InspectorSection
           title="Reference links"

@@ -19,6 +19,7 @@ import { NodeStatus } from "@/components/nodes/NodeStatus";
 import { projectConfig } from "@/config/project";
 import { getNodeStatistics, getNodeTypeLabel, nodeTypePresentation, type NodeDisplayMode } from "@/lib/node-presentation";
 import type { RoadmapItem } from "@/types/roadmap";
+import { getUsedByIds } from "@/lib/roadmap-index";
 
 export const NodeDisplayModeContext = createContext<NodeDisplayMode>("detailed");
 
@@ -111,7 +112,7 @@ export function RoadmapNode({ data }: NodeProps<DiagramNode>) {
               <NodeProgress completed={statistics.completed} total={statistics.total} percentage={statistics.percentage} label={`${item.title} task progress`} />
             ) : null}
 
-            {item.type === "asset" && (item.asset || item.resources?.length) && <span className="node-asset-meta">{item.asset?.category ? <span>{item.asset.category}</span> : null}{item.asset?.acquisition?.length ? <span>{item.asset.acquisition.join(" / ")}</span> : null}{item.resources?.length ? <span>{item.resources.length} Resources</span> : null}</span>}
+            {item.type === "asset" && (item.asset || item.resources?.length) && <span className="node-asset-meta">{item.asset?.category ? <span>{item.asset.category}</span> : null}{item.asset?.subcategory ? <span>{item.asset.subcategory}</span> : null}{item.asset?.acquisitionMethod ? <span>{item.asset.acquisitionMethod.replaceAll("_", " ")}</span> : item.asset?.acquisition?.length ? <span>{item.asset.acquisition.join(" / ")}</span> : null}{getUsedByIds(item.id).length > 0 ? <span>{getUsedByIds(item.id).length} references</span> : null}{item.resources?.length ? <span>{item.resources.length} Resources</span> : null}</span>}
             {item.type === "task" && (dependencies > 0 || Boolean(item.resources?.length)) && <span className="node-task-meta">{dependencies > 0 ? `${dependencies} Dependencies` : null}{dependencies > 0 && item.resources?.length ? " · " : null}{item.resources?.length ? `${item.resources.length} Resources` : null}</span>}
             {item.type === "milestone" && <span className="node-scope">{hasChildren ? `${statistics.completed} / ${statistics.total} Scope Tasks` : "Scope not configured"}</span>}
             {displayMode === "detailed" && item.type === "system" && dependencies > 0 && <span className="node-dependency-count">{dependencies} Prerequisites</span>}

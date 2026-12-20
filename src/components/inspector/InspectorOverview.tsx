@@ -34,6 +34,10 @@ function TextList({ items }: TextListProps) {
   );
 }
 
+function safeExternalUrl(value: string): string | null {
+  try { const url = new URL(value); return url.protocol === "https:" || url.protocol === "http:" ? url.href : null; } catch { return null; }
+}
+
 export function InspectorOverview({ item }: InspectorOverviewProps) {
   return (
     <div className="slb-ins-content">
@@ -50,7 +54,22 @@ export function InspectorOverview({ item }: InspectorOverviewProps) {
             <div><span>Acquisition</span><strong>{item.asset.acquisition?.join(" / ") || "Undecided"}</strong></div>
             <div><span>License</span><strong>{item.asset.license?.name ?? "Not recorded"}</strong></div>
             <div><span>Verification</span><strong data-verified={item.asset.license?.verified === true}>{item.asset.license?.verified ? "Verified" : "To verify"}</strong></div>
+            {item.asset.subcategory ? <div><span>Subcategory</span><strong>{item.asset.subcategory}</strong></div> : null}
+            {item.asset.acquisitionMethod ? <div><span>Acquisition</span><strong>{item.asset.acquisitionMethod.replaceAll("_", " ")}</strong></div> : null}
+            {item.asset.price ? <div><span>Price status</span><strong>{item.asset.price.status}</strong></div> : null}
+            {item.asset.productionMethod ? <div><span>Production method</span><strong>{item.asset.productionMethod.replaceAll("_", " ")}</strong></div> : null}
+            {item.asset.reusability ? <div><span>Reusability</span><strong>{item.asset.reusability.replaceAll("_", " ")}</strong></div> : null}
+            {item.asset.placeholderPolicy ? <div><span>Placeholder policy</span><strong>{item.asset.placeholderPolicy.replaceAll("_", " ")}</strong></div> : null}
+            {item.asset.lifecycle ? <div><span>Lifecycle</span><strong>{item.asset.lifecycle.replaceAll("_", " ")}</strong></div> : null}
+            {item.asset.assetVersion ? <div><span>Asset version</span><strong>{item.asset.assetVersion}</strong></div> : null}
             {item.asset.productionTools?.length ? <div><span>Tools</span><strong>{item.asset.productionTools.join(", ")}</strong></div> : null}
+            {item.asset.technical?.productionTool ? <div><span>Production tool</span><strong>{item.asset.technical.productionTool}</strong></div> : null}
+            {item.asset.technical?.triangleBudget !== undefined ? <div><span>Triangle budget</span><strong>{item.asset.technical.triangleBudget}</strong></div> : null}
+            {item.asset.technical?.actualTriangles !== undefined ? <div><span>Actual triangles</span><strong>{item.asset.technical.actualTriangles}</strong></div> : null}
+            {item.asset.technical?.format ? <div><span>Format</span><strong>{item.asset.technical.format}</strong></div> : null}
+            {item.asset.technical?.duration ? <div><span>Duration</span><strong>{item.asset.technical.duration}</strong></div> : null}
+            {item.asset.technical?.channels ? <div><span>Channels</span><strong>{item.asset.technical.channels}</strong></div> : null}
+            {item.asset.technical?.resolution ? <div><span>Resolution</span><strong>{item.asset.technical.resolution}</strong></div> : null}
             {item.asset.importFormats?.length ? <div><span>Import formats</span><strong>{item.asset.importFormats.join(", ")}</strong></div> : null}
             {item.asset.specifications?.textureResolution ? <div><span>Texture</span><strong>{item.asset.specifications.textureResolution}</strong></div> : null}
             {item.asset.specifications?.collision ? <div><span>Collision</span><strong>{item.asset.specifications.collision}</strong></div> : null}
@@ -62,6 +81,21 @@ export function InspectorOverview({ item }: InspectorOverviewProps) {
           {item.asset.maintenance?.length ? <><h4 className="slb-ins-subheading">Maintenance</h4><TextList items={item.asset.maintenance}/></> : null}
         </InspectorSection>
       )}
+
+      {item.type === "asset" && item.asset?.sources?.length ? (
+        <InspectorSection title="Sources & license" icon={PackageCheck}>
+          <div className="slb-ins-asset-grid">
+            {item.asset.sources.map((source, index) => <div key={`${source.name ?? source.platform ?? "source"}-${index}`}>
+              <span>{source.platform ?? "Source"}</span>
+              <strong>{source.name ?? source.externalId ?? "Source details"}</strong>
+              {source.author && <small>Author: {source.author}</small>}
+              {source.licenseName && <small>License: {source.licenseName} · {source.licenseStatus ?? "unverified"}</small>}
+              {source.url && safeExternalUrl(source.url) && <a href={safeExternalUrl(source.url)!} target="_blank" rel="noopener noreferrer">Open source</a>}
+              {source.licenseUrl && safeExternalUrl(source.licenseUrl) && <a href={safeExternalUrl(source.licenseUrl)!} target="_blank" rel="noopener noreferrer">License details</a>}
+            </div>)}
+          </div>
+        </InspectorSection>
+      ) : null}
 
       {item.objectives && item.objectives.length > 0 && (
         <InspectorSection
