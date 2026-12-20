@@ -9,6 +9,18 @@ Last reviewed: 2026-12-20. This describes the repository as it exists; items mar
 - Netlify: Node 22, build `npm run build`, publish `dist`; security headers and noindex are configured in `netlify.toml`.
 - No backend, database, API, auth or remote data source.
 
+## Asset provenance (R07.4 foundation)
+- Asset provenance extends the existing `RoadmapItem.asset.sources` collection; it does not create a second source database. Optional typed records include explicit source role/adoption, license identities and permission matrix, components, modification notes, attribution and human-authored review items.
+- `src/lib/asset-provenance.ts` provides deterministic selectors and diagnostics for URL/evidence display safety, source/license references, permission issues, date validity, component cycles, review counts and credits. It never checks real license terms or files.
+- Candidate and reference sources are not treated as adopted sources. Credits require explicit `intendedScopes`; credits and review records never become roadmap tasks or affect progress. Private evidence belongs outside the static bundle.
+
+## R07.5 lifecycle foundation
+- Extends existing Asset metadata optionally (`lifecycleData`) and consumer declarations (`assetUsages` alongside legacy `assetIds`). There is one Asset node identity; reverse usage is derived by `src/lib/asset-lifecycle.ts`.
+- Family membership is declared on actual member Assets by stable family ID; member and variant navigation is derived, not inserted into hierarchy. Version history uses explicit `currentVersionId`; target game version stays on `RoadmapItem.version`.
+- Replacement records preserve original → target direction, with legacy `replacesId` normalized. Migration progress is computed only from configured stable scope, and validation requires explicit `validated` items.
+- `src/lib/asset-lifecycle.ts` holds pure usage, version, replacement-chain, migration, impact, maintenance-date and diagnostic selectors. Diagnostics do not mutate status/progress. Maintenance requires explicit dates.
+- `InspectorLifecycle` is the Asset-only Lifecycle tab; Related adds a limited potential-impact view. This is a foundation, not a complete R07.5 suite: full lifecycle dashboard, robust migration consistency diagnostics, browser testing and expanded fixtures remain outstanding.
+
 ## Current source map
 - `src/App.tsx`: workspace composition and top-level UI state: panel visibility, selection, active node, filters, expansion, focus, and preference hooks.
 - `src/components/layout/`: header, sidebar, status bar, keyboard shortcut dialog.

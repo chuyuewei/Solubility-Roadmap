@@ -47,7 +47,9 @@ export function buildRelationshipIndex(items: readonly RoadmapItem[]): Relations
   for (const item of items) {
     refs(item, item.dependencies, "required", "ref-to-owner");
     refs(item, item.recommendedDependencies, "recommended", "ref-to-owner");
-    refs(item, item.assetIds, "asset", "ref-to-owner");
+    const detailedAssetIds = new Set((item.assetUsages ?? []).map(usage => usage.assetId));
+    const normalizedAssetIds = [...new Set([...(item.assetIds ?? []).filter(id => !detailedAssetIds.has(id)), ...(item.assetUsages ?? []).map(usage => usage.assetId)])];
+    refs(item, normalizedAssetIds, "asset", "ref-to-owner");
     refs(item, item.integrationIds, "integration", "owner-to-ref", false);
     refs(item, item.relatedIds, "related", "owner-to-ref", false);
     refs(item, item.scopeIds, "milestoneScope", "ref-to-owner");

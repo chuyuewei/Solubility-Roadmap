@@ -1,4 +1,5 @@
 import type { RoadmapItem } from "@/types/roadmap";
+import { adoptedSources, collectProvenanceIssues, safePublicUrl } from "./asset-provenance.ts";
 import type { RoadmapIndex } from "@/lib/roadmap-index";
 
 const clean = (value: string) => value.replace(/\r\n?/g, "\n").trim();
@@ -29,8 +30,17 @@ export function formatDevelopmentBrief(item: RoadmapItem, index: Pick<RoadmapInd
     }
     const configuredKeywords = [...new Set([...(item.keywords ?? []), ...(asset.keywordGroups ?? []).flatMap(group => group.keywords)].map(value => value.trim()).filter(Boolean))];
     if (configuredKeywords.length) sections.push("", "## Configured Search Keywords", "", ...configuredKeywords.map(value => `- ${value}`));
-    const sources = (asset.sources ?? []).map(source => [source.name ?? source.platform ?? "Source", source.author ? `by ${source.author}` : "", source.licenseName ? `License: ${source.licenseName} (${source.licenseStatus ?? "unverified"})` : source.licenseStatus ? `License status: ${source.licenseStatus}` : "", source.url && safeUrl(source.url) ? `<${safeUrl(source.url)}>` : ""].filter(Boolean).join(" — "));
+    const sources = (asset.sources ?? []).map(source => [source.adopted ? "Adopted" : source.role === "candidate" ? "Candidate" : source.role ?? "Unselected", source.name ?? source.platform ?? "Source", source.author ? `by ${source.author}` : source.authors?.join(", ") ? `by ${source.authors.join(", ")}` : "", source.externalId ? `External ID: ${source.externalId}` : "", source.licenseName ? `Legacy license label: ${source.licenseName} (${source.licenseStatus ?? "unverified"})` : "", source.url && safeUrl(source.url) ? `<${safeUrl(source.url)}>` : ""].filter(Boolean).join(" — "));
     if (sources.length) sections.push("", "## Sources & License", "", ...sources.map(source => `- ${source}`));
+    const licenses = asset.provenance?.licenses ?? [];
+    if (licenses.length) sections.push("", "## License Records", "", ...licenses.map(license => `- ${license.name} — ${license.verification}${license.identifier ? ` (${license.identifier})` : ""}; applies to: ${license.sourceIds.join(", ") || "no linked source"}${safeUrl(license.url ?? "") ? `; ${safeUrl(license.url ?? "")}` : ""}`));
+    const attributedSources = adoptedSources(item);
+    if (attributedSources.length) {
+      const permissions = licenses.flatMap(license => Object.entries(license.permissions ?? {}).map(([name, value]) => `- ${name}: ${value?.status ?? "Unknown"}${value?.conditions?.length ? ` — ${value.conditions.join("; ")}` : ""}`));
+      if (permissions.length) sections.push("", "## Recorded Permissions", "", ...permissions);
+      const issues = collectProvenanceIssues(item).filter(issue => issue.severity !== "info");
+      if (issues.length) sections.push("", "## Outstanding Review Items", "", ...issues.map(issue => `- ${issue.title} — ${issue.action}`));
+    }
   }
   if (item.description.trim()) sections.push("", "## Description", "", clean(item.description));
   const fields: Array<[string, readonly string[] | undefined]> = [["Objectives", item.objectives], ["Requirements", item.requirements], ["Implementation Steps", item.implementation], ["Testing", undefined], ["Acceptance Criteria", item.acceptanceCriteria], ["Notes", item.notes]];

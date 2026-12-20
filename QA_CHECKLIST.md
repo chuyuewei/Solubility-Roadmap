@@ -187,3 +187,16 @@ Status vocabulary: **Implemented** = code appears present; **Verified** = check 
 - [ ] Screenshot matrix and rendered overflow/scroll behavior — Pending Verification.
 - [ ] Browser fullscreen API permission/iframe limitation verification — Pending Verification.
 - [x] Source search found no project-controlled Netlify badge injection. External preview overlay ownership remains outside repository control.
+
+## R07.4 — Asset provenance and third-party review
+- [x] Existing old Asset source fields remain optional/compatible; no source records or fictional licenses inserted into production data.
+- [x] Provenance tests — 6/6 passed (Node test run).
+- [ ] Browser verification for Sources, Overview, Production warnings, Credits dialog, keyboard/focus, clipboard and responsive layouts — Pending Verification (no real Asset nodes exist in current data).
+- [ ] External source/license URLs and legal facts — Not verified; no external platform checks performed.
+
+## R07.5 — Asset reuse, replacement and maintenance
+- [x] Unit coverage for legacy/detailed use normalization and slot counts, version sorting/current pointer/comparison, replacement cycle guard, fixed-scope migration denominator, injected-reference-date maintenance checks, diamond impact dedup and lifecycle diagnostics — 59 `.test.mjs` tests passed; named suites below passed as well.
+- [x] Strict TypeScript production build and legacy data optionality — verified by build.
+- [ ] Full family/variant edge cases, all migration conflict cases, retirement and source-license interactions — Pending Verification / partial implementation.
+- [ ] Lifecycle Inspector browser navigation, five-tab fit, narrow/mobile, keyboard/focus, actual Asset rendering and cross-tab back/forward restoration — Pending Verification.
+- [ ] R04.3 Relationship Explorer: not present in inspected source; not added in R07.5.

@@ -21,6 +21,7 @@ import { InspectorProduction } from "@/components/inspector/InspectorProduction"
 import { InspectorResources } from "@/components/inspector/InspectorResources";
 
 import { InspectorRelated } from "@/components/inspector/InspectorRelated";
+import { InspectorLifecycle } from "@/components/inspector/InspectorLifecycle";
 
 import { InspectorPriority } from "@/components/inspector/InspectorShared";
 
@@ -48,7 +49,7 @@ import type { RoadmapItem } from "@/types/roadmap";
 
 import "@/styles/inspector.css";
 
-export type InspectorTab = "overview" | "tasks" | "resources" | "related";
+export type InspectorTab = "overview" | "tasks" | "resources" | "lifecycle" | "related";
 
 type CopyResult = "id" | "link" | "error" | null;
 
@@ -122,6 +123,7 @@ export function Inspector({
   onTabChange,
 }: InspectorProps) {
   const [tab, setTab] = useState<InspectorTab>(initialTab);
+  const tabByItemRef = useRef(new Map<string, InspectorTab>([[item.id, initialTab]]));
   const previousItemId = useRef(item.id);
 
   const [savedWidth, setSavedWidth] = usePreference<number>(
@@ -201,6 +203,7 @@ export function Inspector({
       count: resourceCount,
     },
 
+    ...(item.type === "asset" ? [{ id: "lifecycle" as const, label: "Lifecycle" }] : []),
     {
       id: "related",
 
@@ -212,12 +215,16 @@ export function Inspector({
 
   useEffect(() => {
     if (previousItemId.current !== item.id) {
+      tabByItemRef.current.set(previousItemId.current, tab);
       previousItemId.current = item.id;
-      setTab("overview");
-      onTabChange?.("overview");
+      const remembered = tabByItemRef.current.get(item.id) ?? "overview";
+      const next = item.type !== "asset" && remembered === "lifecycle" ? "overview" : remembered;
+      setTab(next);
+      tabByItemRef.current.set(item.id, next);
+      onTabChange?.(next);
     }
     setCopyResult(null);
-  }, [item.id]);
+  }, [item.id, item.type, tab, onTabChange]);
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -580,6 +587,7 @@ export function Inspector({
             aria-pressed={tab === entry.id}
             data-active={tab === entry.id}
             onClick={() => {
+              tabByItemRef.current.set(item.id, entry.id);
               setTab(entry.id);
               onTabChange?.(entry.id);
             }}
@@ -598,7 +606,9 @@ export function Inspector({
 
         {tab === "tasks" && (item.type === "asset" ? <InspectorProduction key={item.id} item={item} onNavigate={onNavigate} /> : <InspectorTasks key={item.id} item={item} onNavigate={onNavigate} />)}
 
-        {tab === "resources" && <InspectorResources key={item.id} item={item} />}
+        {tab === "resources" && <InspectorResources key={item.id} item={item} onNavigate={onNavigate} />}
+
+        {tab === "lifecycle" && item.type === "asset" && <InspectorLifecycle key={item.id} item={item} onNavigate={onNavigate} />}
 
         {tab === "related" && (
           <InspectorRelated item={item} onNavigate={onNavigate} />

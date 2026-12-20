@@ -24,6 +24,11 @@ test('soft prerequisites, asset references, integrations, related links and mile
   assert.deepEqual(index.cycles, []);
 });
 
+test('detailed asset usage creates one derived relationship per consumer and asset', () => {
+  const index = buildRelationshipIndex([item('door', { assetIds: ['reader'], assetUsages: [{ id: 'entry', assetId: 'reader' }, { id: 'exit', assetId: 'reader' }] }), item('reader', { type: 'asset' })]);
+  assert.equal(index.relationships.filter(r => r.type === 'asset').length, 1);
+});
+
 test('replacement is original → replacement; invalid and self refs are retained diagnostically without throwing', () => {
   const index = buildRelationshipIndex([item('old', { type: 'asset' }), item('new', { type: 'asset', replacesId: 'old' }), item('x', { dependencies: ['ghost', 'x'] })]);
   assert.deepEqual(index.relationships.filter(r => r.type === 'replacement').map(r => [r.source, r.target]), [['old', 'new']]);

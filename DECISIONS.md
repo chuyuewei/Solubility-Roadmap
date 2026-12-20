@@ -106,3 +106,16 @@ Record material decisions with date, context, chosen direction, rationale and al
 - Decision: keep the one-line status strip and progressively hide low-priority stage/milestone/node/shown counters at narrower widths; preserve task progress/read-only context in compact layouts.
 - Rationale: avoid wrapping or horizontal overflow in short/narrow workspaces.
 - Consequence: actual breakpoint behavior still requires browser viewport verification.
+
+## D-012 — Asset provenance and license records are explicit human-maintained facts
+- Date: 2026-12-20
+- Decision: Keep sources, licenses, permissions, attribution, components and reviews as source-controlled optional Asset metadata. A source must be explicitly adopted; candidates are not actual use. Component rights remain separate even when a parent asset is internally created.
+- Rationale: Platform, price, acquisition or production completion cannot establish rights. Unknown data must stay unknown, and a static frontend cannot inspect external terms or private evidence.
+- Consequences: License verification and permission matrix are independent. Credits use explicit usage scope and adopted-source records; no review state changes Roadmap task status or progress. Sensitive evidence is retained outside frontend data. No automatic legal conclusions are presented.
+
+## D-013 — Asset identity, reuse and lifecycle relations remain separate facts
+- Date: 2026-12-20
+- Decision: Keep one stable Roadmap Asset node; derive consumers from their references. Reusability is intent, not usage. Family/variant organization never alters structural hierarchy. Asset version history is separate from cross-asset replacement.
+- Decision: Replacement intent and consumer migration are independent. Migration progress uses an explicit stable source-controlled scope, and only explicitly validated items count as validated. No inferred scope means no percentage.
+- Decision: Impact is potential impact, not confirmed failure. Diagnostics and maintenance suggestions are read-only. Archived means historical record retention, not proof of safe deletion from a Roblox project.
+- Consequences: No business state in localStorage, no automatic task generation, reference mutation, license approval or status changes. Missing records remain missing/unknown.
