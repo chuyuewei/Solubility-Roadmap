@@ -1,0 +1,81 @@
+# Architecture — Solubility Roadmap
+
+Last reviewed: 2026-12-20. This describes the repository as it exists; items marked **planned** are not claims of implementation.
+
+## Runtime and build
+- React 19 + TypeScript (strict) + Vite 6; `npm run build` checks both app and Vite config (`tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json`) before `vite build`.
+- `@xyflow/react` 12 is the canvas/viewport engine; Tailwind CSS 4 is integrated through the Vite plugin; app styling is primarily authored CSS.
+- Radix Dialog/Tooltip/Slot primitives and local shadcn-style components; Lucide icons; Geist variable fonts.
+- Netlify: Node 22, build `npm run build`, publish `dist`; security headers and noindex are configured in `netlify.toml`.
+- No backend, database, API, auth or remote data source.
+
+## Current source map
+- `src/App.tsx`: workspace composition and top-level UI state: panel visibility, selection, active node, filters, expansion, focus, and preference hooks.
+- `src/components/layout/`: header, sidebar, status bar, keyboard shortcut dialog.
+- `src/components/roadmap/`: React Flow canvas, controls, custom edges, filters and search.
+- `src/components/nodes/`: roadmap node rendering, status, progress.
+- `src/components/inspector/`: selected-node detail, overview/tasks/resources/related sections.
+- `src/components/overview/`: computed project overview dialog.
+- `src/components/ui/`: reusable button/input/search-input/badge/status/priority/separator/progress/empty-state/keyboard-shortcut/dialog/tooltip primitives; `DesignSystemPreview.tsx` is only dynamically loaded by a Vite development query switch.
+- `src/config/`: project-wide display and roadmap settings. `project.ts` keeps `gameVersion`, `gameStatus` and `websiteVersion` separately; site build metadata is also in `package.json`.
+- `src/data/stages/`, `src/data/milestones/`, `src/data/roadmap.ts`: source-controlled roadmap inputs and sequence assembly.
+- `src/types/roadmap.ts`: current node/resource/asset TS types.
+- `src/lib/`: index/reference resolution, layout, progress, filtering, search, presentation and utility functions.
+- `src/hooks/`: local UI preferences, fullscreen, recent nodes, inspector history/deep links.
+- `src/styles/`, `src/index.css`: global and feature styles. `index.css` owns semantic CSS variables, the Tailwind 4 theme aliases, type scale, spacing/radius/motion/elevation/z tokens and base UI component recipes; feature CSS consumes those tokens.
+
+## Data flow
+1. Stage and milestone modules export immutable-at-runtime TypeScript objects.
+2. `src/lib/roadmap-index.ts` assembles root + main sequence, traverses the hierarchy and builds lookup maps (ID, parent, section, depth, dependents), expandable IDs and dependency warnings.
+3. Progress/search/filter/layout helpers derive view data from source nodes. No roadmap completion data is written to local storage.
+4. `App` owns interaction state and passes callbacks/data to canvas, sidebar, search and inspector.
+5. `RoadmapCanvas` memoizes a layout from current expanded/filter/dependency state, then renders visible React Flow nodes/edges; controls update the viewport or App state.
+6. `usePreference` and `useRecentNodes` persist interface state/recent IDs only. The data source remains TypeScript.
+
+## Algorithms and constraints (current vs target)
+- Recursive indexing and dependency cycle detection exist in `roadmap-index.ts`; layout is in `lib/layout.ts`; progress uses leaf tasks in `lib/progress.ts`; search/filter are separate helpers.
+- Layout is recomputed from visible/expanded state; node and edge rendering is delegated to React Flow. `onlyRenderVisibleElements` is enabled.
+- Existing dependency index includes forward references and reverse dependents, but diagnostics, typed hard-vs-related links, complete asset reverse relations and milestone scope analysis remain incomplete/planned.
+- Current item union is smaller than the full desired node taxonomy; extend through compatible, explicit types rather than UI conditionals proliferating.
+- Current data files resemble a draft roadmap. They are not approved canonical game requirements; use representative validation data until a later explicit phase approves formal content.
+
+## Project configuration and asset pipeline
+- `vite.config.ts`: React and Tailwind Vite plugins, `@` alias, host binding, restricted `.e2b.app` preview allow-list, and manual vendor chunks.
+- `tsconfig.app.json` is strict for application source and defines the `@/*` alias; `tsconfig.node.json` checks the Vite config under strict mode. `tsconfig.json` references both.
+- `src/main.tsx` loads Geist/Geist Mono font packages, `@xyflow/react` base CSS and `src/index.css`; Tailwind 4 is imported by CSS and compiled by its Vite plugin. In Vite development only, `?design-system-preview=1` dynamically mounts the component specimen instead of the workspace. The preview module is tree-shaken from production output.
+- `index.html` is an English UTF-8 single-page entry, with viewport, title, favicon and noindex metadata.
+- `components.json` records shadcn-style conventions. UI primitives are local Radix-backed components; there is no shadcn runtime package or CLI requirement.
+- Netlify build is environment-variable-free and publishes `dist`; SPA state is hash-based, so no server rewrite is currently required.
+
+## State ownership
+- Source-controlled: node content, status, dependencies, asset/resource metadata, milestone scope.
+- Ephemeral React state: selected node, open tabs/dialogs, canvas focus/filter and expanded state.
+- Local storage: interface preference/recent-history state only.
+
+## Dependency direction
+`config/types/data → lib → components → App composition` (data and algorithms must not depend on React UI). Shared UI primitives must remain reusable. Avoid importing one page-level feature into another to share business logic; move shared logic to `lib/` or typed subcomponents.
+
+## Known architectural follow-ups
+- Centralize design tokens and formalize data validation APIs.
+- Model milestone task scopes with IDs and validate them.
+- Make asset usage links resolvable in both directions, without duplicate asset records.
+- Evaluate layout behavior and rendering using generated large/deep test graphs before asserting scale readiness.
+- Keep route-map data modular; avoid growing `App.tsx` and individual stage modules into monoliths.
+
+## Phase 03 workspace shell
+- `App.tsx` composes Header, Sidebar, React Flow canvas, conditional Inspector, StatusBar and dialogs. The document shell is viewport-bound; the canvas and panels own their scrolling.
+- Sidebar General actions distinguish roadmap-root canvas navigation from the existing Project Overview dialog. `Sidebar.tsx` continues to consume project configuration and indexed stage/milestone data rather than duplicating roadmap labels.
+- `usePreference` safely falls back to in-memory state when localStorage is absent or throws. Sidebar/group preferences remain UI-only.
+- `useFullscreen` tracks external `fullscreenchange` events and exposes unsupported/rejected operation feedback; shortcut handling ignores editable targets and IME composition and is disabled while dialogs are active.
+- Status counts are derived from source data and current canvas visibility. “Read only” means no online editing; it is not an authorization mechanism.
+- Inspector remains the existing node-detail implementation, not a new Phase 03 business layer; it reallocates desktop width and overlays at narrower breakpoints.
+
+## R03.1 layout engine (implemented)
+- `src/lib/layout-engine.ts` is a pure geometry layer. It validates the complete structural source forest (duplicate IDs, cycles, finite positive per-node dimensions), computes full-tree potential subtree heights for stable side assignment, and separately measures visible expanded geometry bottom-up. Main children are packed into left/right lanes by cumulative subtree height (excluding sibling-gap overhead from the balancing score); nested children retain their assigned outward side and stack by measured height. Main sequence order remains linear on the shared vertical spine.
+- Collapse removes descendants and their edges from positions/render output and reclaims visible height. Full-data subtree measurements retain side assignment across collapse/expand. Source objects and logical references are not mutated. The recursion follows child arrays only; dependencies/asset usage/reverse links are separate metadata.
+- `src/lib/layout.ts` passes source trees plus expansion/filter sets to the engine, materializes visible React Flow nodes and structural edges, and overlays active-node/dependency decoration separately. `decorateLayout` does not rerun geometry. Memoization excludes selection, hover, dependency visibility, callbacks, pan, normal zoom and Inspector state; structural visibility/filter/view-mode changes are layout dependencies.
+- All semantic card types use the same 288×148 logical box, matching the React Flow node dimensions and CSS `width/height: 100%`; semantic zoom changes content visibility/typography, not geometry. Spacing: 88 main gap, 80 branch gap, 40 sibling gap, 96 horizontal boundary gap. Root-to-first-main vertical offset is root height + main gap. The spine x-coordinate is the cards' shared left edge (centerline is left edge + 144 px).
+- Per-node dimensions are supported by the engine API (`getSize` or node width/height); `positions` and `bounds` remain logical canvas coordinates. `bounds` is calculated from actual rendered-box sizes. Structural edges carry per-source width for direction-aware edge rendering.
+- Expansion/filter/visibility changes recalculate the structural layout; selection/dependencies decorate only. HOTFIX 01 click/selection interaction configuration is untouched by this layout pass.
+- Known limits: runtime recursion uses the JavaScript call stack, so “arbitrary depth” means no application-defined depth cap, not unbounded safe recursion; unusually deep/cyclic input is validated but a sufficiently extreme acyclic chain can still exceed the runtime stack. Main spine gaps are fixed configuration rather than data-dependent; branch subtree heights are dynamic. No browser visual inspection was performed for R03.1.
+- Deterministic isolated fixture validations: `tests/layout-engine.test.mjs` (12 tests): 7/24 children, nested multi-level branches, depth 12, unbalanced and three-stage expansions, mixed dimensions, 500/1000 nodes, cross-links, collapse/re-expand, duplicate/cycle/invalid size and filtering. Every geometry fixture runs actual pairwise rectangle overlap checks and edge endpoint checks. Recent local core timing: 500 nodes 5.06 ms; 1000 nodes 15.45 ms (single Node 22 run; includes engine work only, not React render). `npm run build` passed; visual 1440×900 checks remain unperformed. No layout dependency added.

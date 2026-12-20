@@ -1,157 +1,134 @@
 import {
+  Activity,
+  Box,
   ChevronDown,
   ChevronRight,
   Flag,
+  FolderKanban,
   Layers3,
-  Package,
+  SquareCheck,
   Workflow,
 } from "lucide-react";
-
-import {
-  Handle,
-  Position,
-  type Node,
-  type NodeProps,
-} from "@xyflow/react";
+import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
+import { createContext, useContext } from "react";
+import type { CSSProperties } from "react";
 
 import { ProjectMark } from "@/components/branding/ProjectMark";
-
-import {
-  getProgress,
-  statusLabels,
-} from "@/lib/progress";
-
+import { NodeProgress } from "@/components/nodes/NodeProgress";
+import { NodeStatus } from "@/components/nodes/NodeStatus";
+import { projectConfig } from "@/config/project";
+import { getNodeStatistics, getNodeTypeLabel, nodeTypePresentation, type NodeDisplayMode } from "@/lib/node-presentation";
 import type { RoadmapItem } from "@/types/roadmap";
 
-export type DiagramNode = Node<
-  {
-    item: RoadmapItem;
-    expanded: boolean;
-    active: boolean;
-    toggle: (id: string) => void;
-    inspect: (item: RoadmapItem) => void;
-  },
-  "roadmap"
->;
+export const NodeDisplayModeContext = createContext<NodeDisplayMode>("detailed");
 
-export function RoadmapNode({
-  data,
-}: NodeProps<DiagramNode>) {
-  const {
-    item,
-    expanded,
-    active,
-    toggle,
-    inspect,
-  } = data;
+export type DiagramNode = Node<{
+  item: RoadmapItem;
+  expanded: boolean;
+  visibleChildCount: number;
+  active: boolean;
+  toggle: (id: string) => void;
+}, "roadmap">;
 
+const TYPE_ICONS = {
+  root: Layers3,
+  stage: FolderKanban,
+  system: Workflow,
+  task: SquareCheck,
+  asset: Box,
+  milestone: Flag,
+  operations: Activity,
+} as const;
+
+export function RoadmapNode({ data }: NodeProps<DiagramNode>) {
+  const { item, expanded, active, toggle } = data;
+  const displayMode = useContext(NodeDisplayModeContext);
+  const presentation = nodeTypePresentation[item.type];
+  const Icon = TYPE_ICONS[item.type];
+  const children = item.children ?? [];
+  const hasChildren = children.length > 0;
+  const hasVisibleChildren = data.visibleChildCount > 0;
   const isRoot = item.type === "root";
+  const statistics = getNodeStatistics(item);
+  const dependencies = statistics.dependencyCount;
   const isStage = item.type === "stage";
-  const isMilestone = item.type === "milestone";
-
-  const Icon =
-    isMilestone
-      ? Flag
-      : item.type === "asset"
-        ? Package
-        : isStage
-          ? Layers3
-          : Workflow;
-
-  const progress = getProgress(item.children ?? []);
+  const isCurrent = isStage && item.id === projectConfig.currentStageId;
+  const mode = displayMode;
+  const directLabel = `${children.length} direct ${children.length === 1 ? "item" : "items"}`;
+  const taskLabel = `${statistics.completed} / ${statistics.total} Tasks`;
 
   return (
-    <div
+    <article
       className={`diagram-node node-${item.type}`}
       data-active={active}
+      data-current={isCurrent}
+      data-status={item.status}
+      data-expanded={expanded}
+      data-zoom={mode}
+      aria-label={`${getNodeTypeLabel(item)}: ${item.title}`}
+      style={{ "--node-accent": presentation.color } as CSSProperties}
     >
-      <Handle
-        type="target"
-        position={Position.Top}
-      />
+      <Handle type="target" position={Position.Top} aria-label="Incoming roadmap connection" />
 
-      <button
-        className="node-main nodrag"
-        onClick={() => inspect(item)}
-      >
-        {isRoot ? (
+      {isRoot ? (
+        <button className="node-main nodrag nopan" type="button" aria-label="Open project roadmap details">
           <div className="root-content">
-            <ProjectMark size={30} />
-
-            <div>
-              <div className="root-title">
-                SOLUBILITY
-              </div>
-
-              <div className="root-subtitle">
-                Development Roadmap
-              </div>
+            <ProjectMark className="root-mark" size={28} />
+            <div className="root-copy">
+              <div className="root-title">SOLUBILITY</div>
+              <div className="root-subtitle">Development Roadmap</div>
             </div>
           </div>
-        ) : (
-          <>
-            <div className="node-metadata">
-              <div className="flex items-center gap-2">
-                <Icon size={13} />
-
-                <span>{item.id}</span>
-              </div>
-
-              <span>{item.version}</span>
-            </div>
-
-            <div className="node-title">
-              {item.title}
-            </div>
-
-            <div className="node-status">
-              <span
-                className="node-status-dot"
-                data-status={item.status}
-              />
-
-              <span>
-                {statusLabels[item.status]}
-              </span>
-
-              {item.priority && (
-                <span className="ml-auto font-mono">
-                  {item.priority}
-                </span>
-              )}
-
-              {isStage && (
-                <span className="ml-auto font-mono">
-                  {progress.percentage}%
-                </span>
-              )}
-            </div>
-          </>
-        )}
-      </button>
-
-      {!!item.children?.length && !isRoot && (
-        <button
-          className="node-expand nodrag"
-          onClick={() => toggle(item.id)}
-          aria-expanded={expanded}
-        >
-          <span>
-            {item.children.length} items
-          </span>
-
-          {expanded ? (
-            <ChevronDown size={13} />
-          ) : (
-            <ChevronRight size={13} />
-          )}
+          <div className="root-meta">
+            <span className="root-overall"><span>Overall progress</span><strong>{statistics.percentage}%</strong></span>
+            <span className="root-version">{projectConfig.gameVersion}</span>
+          </div>
+          <NodeProgress completed={statistics.completed} total={statistics.total} percentage={statistics.percentage} label="Overall roadmap progress" compact />
         </button>
+      ) : (
+        <>
+          <button className="node-main nodrag nopan" type="button" aria-label={`Open ${getNodeTypeLabel(item)}: ${item.title}`}>
+            <span className="node-heading">
+              <span className="node-type-label"><Icon size={13} strokeWidth={1.8} />{getNodeTypeLabel(item).toUpperCase()}</span>
+              {item.priority && <span className={`node-priority node-priority-${item.priority.toLowerCase()}`} title={`${item.priority} priority`}>{item.priority}</span>}
+              {item.version && <span className="node-version">{item.version}</span>}
+              {isCurrent && <span className="node-current">Current</span>}
+            </span>
+
+            <span className="node-title" title={item.title}>{item.title}</span>
+
+            <span className="node-status-row">
+              <NodeStatus status={item.status} />
+              {(isStage || (item.type === "system" && hasChildren)) && <span className="node-percentage">{statistics.percentage}%</span>}
+            </span>
+
+            {isStage || (item.type === "system" && hasChildren) ? (
+              <NodeProgress completed={statistics.completed} total={statistics.total} percentage={statistics.percentage} label={`${item.title} task progress`} />
+            ) : null}
+
+            {item.type === "asset" && (item.asset || item.resources?.length) && <span className="node-asset-meta">{item.asset?.category ? <span>{item.asset.category}</span> : null}{item.asset?.acquisition?.length ? <span>{item.asset.acquisition.join(" / ")}</span> : null}{item.resources?.length ? <span>{item.resources.length} Resources</span> : null}</span>}
+            {item.type === "task" && (dependencies > 0 || Boolean(item.resources?.length)) && <span className="node-task-meta">{dependencies > 0 ? `${dependencies} Dependencies` : null}{dependencies > 0 && item.resources?.length ? " · " : null}{item.resources?.length ? `${item.resources.length} Resources` : null}</span>}
+            {item.type === "milestone" && <span className="node-scope">{hasChildren ? `${statistics.completed} / ${statistics.total} Scope Tasks` : "Scope not configured"}</span>}
+            {displayMode === "detailed" && item.type === "system" && dependencies > 0 && <span className="node-dependency-count">{dependencies} Prerequisites</span>}
+          </button>
+
+          {hasVisibleChildren && (
+            <button
+              type="button"
+              className="node-expand nodrag nopan"
+              aria-label={`${expanded ? "Collapse" : "Expand"} ${item.title}; ${directLabel}`}
+              aria-expanded={expanded}
+              title={`${expanded ? "Collapse" : "Expand"} ${directLabel}`}
+              onClick={(event) => { event.stopPropagation(); toggle(item.id); }}
+            >
+              <span className="node-expand-label"><span>{taskLabel}</span><span className="node-direct-count">{directLabel}</span></span>
+              {expanded ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronRight size={14} aria-hidden="true" />}
+            </button>
+          )}
+        </>
       )}
 
-      <Handle
-        type="source"
-        position={Position.Bottom}
-      />
-    </div>
+      <Handle type="source" position={Position.Bottom} aria-label="Outgoing roadmap connection" />
+    </article>
   );
 }

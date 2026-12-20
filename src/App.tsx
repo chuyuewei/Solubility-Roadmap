@@ -16,6 +16,8 @@ import { RoadmapSearch } from "@/components/roadmap/RoadmapSearch";
 
 import { Inspector } from "@/components/inspector/Inspector";
 
+import { ProjectOverview } from "@/components/overview/ProjectOverview";
+
 import { TooltipProvider } from "@/components/ui/tooltip";
 
 import { usePreference } from "@/hooks/usePreference";
@@ -56,7 +58,17 @@ interface FocusRequest {
 }
 
 export default function App() {
-  const [mobile, setMobile] = useState(() => window.innerWidth <= 900);
+  const [mobile, setMobile] = useState(() => window.matchMedia("(max-width: 900px)").matches);
+
+  useEffect(() => {
+    const query = window.matchMedia("(max-width: 900px)");
+    const updateViewportMode = () => {
+      setMobile(query.matches);
+      if (query.matches) setMobileSidebar(false);
+    };
+    query.addEventListener("change", updateViewportMode);
+    return () => query.removeEventListener("change", updateViewportMode);
+  }, []);
 
   const [desktopSidebar, setDesktopSidebar] = usePreference<boolean>(
     "desktop-sidebar",
@@ -91,6 +103,8 @@ export default function App() {
   const [searchOpen, setSearchOpen] = useState(false);
 
   const [helpOpen, setHelpOpen] = useState(false);
+
+  const [overviewOpen, setOverviewOpen] = useState(false);
 
   const [filtersOpen, setFiltersOpen] = useState(false);
 
@@ -255,17 +269,28 @@ export default function App() {
     clearNavigation();
   }, [clearNavigation]);
 
-  const goToOverview = useCallback(() => {
+  const goToRoadmapRoot = useCallback(() => {
     setSelected(null);
-
     setActive(rootItem.id);
-
     setMobileSidebar(false);
-
+    setStagesOnly(false);
+    if (filterResult.active) {
+      setFilters(createEmptyFilters());
+      const restored = previousExpanded.current;
+      if (restored) setExpanded(new Set(restored));
+      previousExpanded.current = null;
+    }
     clearNavigation();
-
     requestFocus(rootItem.id);
-  }, [clearNavigation, requestFocus]);
+  }, [clearNavigation, filterResult.active, requestFocus]);
+
+  const openProjectOverview = useCallback(() => {
+    setOverviewOpen(true);
+    setMobileSidebar(false);
+    setSearchOpen(false);
+    setHelpOpen(false);
+    setFiltersOpen(false);
+  }, []);
 
   const applyFilters = useCallback(
     (nextFilters: RoadmapFilters) => {
@@ -432,7 +457,7 @@ export default function App() {
     const stage = getRoadmapItem(projectConfig.currentStageId);
 
     if (!stage) {
-      goToOverview();
+      goToRoadmapRoot();
 
       return;
     }
@@ -456,7 +481,7 @@ export default function App() {
     clearNavigation();
 
     requestFocus(stage.id);
-  }, [filterResult, clearNavigation, goToOverview, requestFocus]);
+  }, [filterResult, clearNavigation, goToRoadmapRoot, requestFocus]);
 
   const openSearch = useCallback(() => {
     setMobileSidebar(false);
@@ -515,15 +540,15 @@ export default function App() {
 
       const modifier = event.ctrlKey || event.metaKey;
 
+      if (searchOpen || helpOpen || filtersOpen || overviewOpen) {
+        return;
+      }
+
       if (modifier && key === "k") {
         event.preventDefault();
 
         openSearch();
 
-        return;
-      }
-
-      if (searchOpen || helpOpen || filtersOpen) {
         return;
       }
 
@@ -594,6 +619,8 @@ export default function App() {
 
     helpOpen,
 
+    overviewOpen,
+
     filtersOpen,
 
     fullscreenSupported,
@@ -625,7 +652,7 @@ export default function App() {
             onSearch={openSearch}
             onFullscreen={toggleFullscreen}
             onHelp={openHelp}
-            onOverview={goToOverview}
+            onRoadmapRoot={goToRoadmapRoot}
           />
 
           <main className="workspace">
@@ -644,7 +671,8 @@ export default function App() {
               <Sidebar
                 active={getSectionId(active)}
                 onSelect={navigateToNode}
-                onOverview={goToOverview}
+                onRoadmapRoot={goToRoadmapRoot}
+                onProjectOverview={openProjectOverview}
               />
             )}
 
@@ -700,6 +728,12 @@ export default function App() {
             open={helpOpen}
             onOpenChange={setHelpOpen}
             fullscreenSupported={fullscreenSupported}
+          />
+
+          <ProjectOverview
+            open={overviewOpen}
+            onOpenChange={setOverviewOpen}
+            onSelect={navigateToNode}
           />
         </div>
       </ReactFlowProvider>

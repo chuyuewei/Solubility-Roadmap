@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit -p tsconfig.app.json && vite build",
+    "build": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json && vite build",
+    "test:layout": "node --experimental-strip-types --test tests/layout-engine.test.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

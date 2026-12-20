@@ -5,6 +5,8 @@ export function useFullscreen() {
 
   const [supported, setSupported] = useState(false);
 
+  const [error, setError] = useState<string | null>(null);
+
   useEffect(() => {
     setSupported(Boolean(document.fullscreenEnabled));
 
@@ -23,17 +25,19 @@ export function useFullscreen() {
 
   const toggleFullscreen = useCallback(async () => {
     if (!document.fullscreenEnabled) {
+      setError("Fullscreen is not supported by this browser.");
       return;
     }
 
+    setError(null);
     try {
       if (document.fullscreenElement) {
         await document.exitFullscreen();
       } else {
         await document.documentElement.requestFullscreen();
       }
-    } catch (error) {
-      console.warn("Fullscreen request failed:", error);
+    } catch {
+      setError("Fullscreen could not be changed. Check browser permissions and try again.");
     }
   }, []);
 
@@ -41,5 +45,6 @@ export function useFullscreen() {
     supported,
     isFullscreen,
     toggleFullscreen,
+    error,
   };
 }

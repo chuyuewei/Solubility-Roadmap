@@ -1,5 +1,7 @@
 import { Flag, Layers3, ListChecks, LockKeyhole, Scan } from "lucide-react";
 
+import { allItems } from "@/lib/roadmap-index";
+
 import { stages } from "@/data/roadmap";
 
 import { milestones } from "@/data/milestones";
@@ -21,10 +23,15 @@ export function StatusBar({ visibleNodes, selectedId }: StatusBarProps) {
         <div className="slb-status-item">
           <span className="slb-ready-dot" />
 
-          <span>Ready</span>
+          <span>Development workspace</span>
         </div>
 
         <div className="slb-status-divider" />
+
+        <div className="slb-status-item slb-status-progress" aria-label={`${progress.percentage}% complete`}>
+          <span className="slb-ready-dot" data-complete={progress.percentage === 100} />
+          <span>{progress.percentage}% Complete</span>
+        </div>
 
         <div className="slb-status-item">
           <Layers3 size={12} strokeWidth={1.7} />
@@ -36,6 +43,11 @@ export function StatusBar({ visibleNodes, selectedId }: StatusBarProps) {
           <Flag size={12} strokeWidth={1.7} />
 
           <span>{milestones.length} Milestones</span>
+        </div>
+
+        <div className="slb-status-item slb-hide-medium" title="Total indexed roadmap nodes">
+          <Scan size={12} strokeWidth={1.7} />
+          <span>{allItems.length} Nodes</span>
         </div>
 
         <div className="slb-status-item">
@@ -58,7 +70,7 @@ export function StatusBar({ visibleNodes, selectedId }: StatusBarProps) {
           <span className="slb-selected-id slb-hide-small">{selectedId}</span>
         )}
 
-        <div className="slb-status-item">
+        <div className="slb-status-item" title="No online editing is available in this workspace. This is not an access-control boundary.">
           <LockKeyhole size={11} strokeWidth={1.7} />
 
           <span>Read only</span>

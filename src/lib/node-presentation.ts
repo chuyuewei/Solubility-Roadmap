@@ -66,9 +66,9 @@ export interface NodeStatistics {
    ========================================================= */
 
 export const NODE_DISPLAY_THRESHOLDS = {
-  detailed: 0.65,
+  detailed: 0.8,
 
-  compact: 0.32,
+  compact: 0.45,
 } as const;
 
 export function getNodeDisplayMode(zoom: number): NodeDisplayMode {
@@ -93,9 +93,9 @@ export const nodeTypePresentation: Record<RoadmapType, NodeTypePresentation> = {
 
     icon: Layers3,
 
-    color: "#e3e4eb",
+    color: "var(--foreground)",
 
-    surface: "rgba(225, 227, 238, 0.06)",
+    surface: "color-mix(in srgb, var(--foreground) 6%, transparent)",
   },
 
   stage: {
@@ -103,9 +103,9 @@ export const nodeTypePresentation: Record<RoadmapType, NodeTypePresentation> = {
 
     icon: FolderKanban,
 
-    color: "#9bb5ff",
+    color: "var(--accent)",
 
-    surface: "rgba(120, 154, 240, 0.09)",
+    surface: "var(--accent-soft)",
   },
 
   system: {
@@ -113,9 +113,9 @@ export const nodeTypePresentation: Record<RoadmapType, NodeTypePresentation> = {
 
     icon: Workflow,
 
-    color: "#b7a4ed",
+    color: "var(--system)",
 
-    surface: "rgba(160, 135, 230, 0.09)",
+    surface: "var(--system-soft)",
   },
 
   task: {
@@ -123,9 +123,9 @@ export const nodeTypePresentation: Record<RoadmapType, NodeTypePresentation> = {
 
     icon: SquareCheck,
 
-    color: "#a0a1ad",
+    color: "var(--text-secondary)",
 
-    surface: "rgba(160, 161, 173, 0.07)",
+    surface: "var(--surface)",
   },
 
   asset: {
@@ -133,9 +133,9 @@ export const nodeTypePresentation: Record<RoadmapType, NodeTypePresentation> = {
 
     icon: Box,
 
-    color: "#76c9d2",
+    color: "var(--asset)",
 
-    surface: "rgba(89, 187, 201, 0.09)",
+    surface: "var(--asset-soft)",
   },
 
   milestone: {
@@ -143,9 +143,9 @@ export const nodeTypePresentation: Record<RoadmapType, NodeTypePresentation> = {
 
     icon: Flag,
 
-    color: "#83d8ae",
+    color: "var(--milestone)",
 
-    surface: "rgba(92, 194, 143, 0.09)",
+    surface: "var(--milestone-soft)",
   },
 
   operations: {
@@ -153,9 +153,9 @@ export const nodeTypePresentation: Record<RoadmapType, NodeTypePresentation> = {
 
     icon: Activity,
 
-    color: "#e5b47c",
+    color: "var(--warning)",
 
-    surface: "rgba(226, 167, 102, 0.09)",
+    surface: "var(--warning-soft)",
   },
 };
 
@@ -176,33 +176,33 @@ export const priorityPresentation: Record<
   P0: {
     label: "Critical priority",
 
-    color: "#ee9797",
+    color: "var(--destructive)",
 
-    background: "rgba(223, 103, 103, 0.10)",
+    background: "var(--destructive-soft)",
   },
 
   P1: {
     label: "High priority",
 
-    color: "#e7b27a",
+    color: "var(--warning)",
 
-    background: "rgba(226, 167, 92, 0.10)",
+    background: "var(--warning-soft)",
   },
 
   P2: {
     label: "Normal priority",
 
-    color: "#9ab6f6",
+    color: "var(--accent)",
 
-    background: "rgba(118, 153, 232, 0.10)",
+    background: "var(--accent-soft)",
   },
 
   P3: {
     label: "Low priority",
 
-    color: "#a2a3ae",
+    color: "var(--muted-foreground)",
 
-    background: "rgba(153, 155, 169, 0.09)",
+    background: "var(--muted)",
   },
 };
 

@@ -5,12 +5,12 @@ import {
   BackgroundVariant,
   MiniMap,
   ReactFlow,
-  getNodesBounds,
   useReactFlow,
   type Node,
+  type NodeMouseHandler,
 } from "@xyflow/react";
 
-import { RoadmapNode, type DiagramNode } from "@/components/nodes/RoadmapNode";
+import { NodeDisplayModeContext, RoadmapNode, type DiagramNode } from "@/components/nodes/RoadmapNode";
 
 import { RoadmapEdge } from "@/components/roadmap/RoadmapEdge";
 
@@ -18,7 +18,8 @@ import { CanvasControls } from "@/components/roadmap/CanvasControls";
 
 import { RoadmapFilters } from "@/components/roadmap/RoadmapFilters";
 
-import { buildLayout, LAYOUT } from "@/lib/layout";
+import { buildLayout, decorateLayout, LAYOUT } from "@/lib/layout";
+import { getNodeDisplayMode, type NodeDisplayMode } from "@/lib/node-presentation";
 
 import { roadmapIndex } from "@/lib/roadmap-index";
 
@@ -177,44 +178,44 @@ function minimapColor(node: Node) {
   const item = data.item;
 
   if (!item) {
-    return "#34353e";
+    return "var(--border-strong)";
   }
 
   if (data.active) {
-    return "#91adff";
+    return "var(--accent)";
   }
 
   if (node.className?.includes("slb-filter-context")) {
-    return "#343641";
+    return "var(--border-strong)";
   }
 
   if (item.status === "completed") {
-    return "#58bc8f";
+    return "var(--success)";
   }
 
   if (item.status === "blocked") {
-    return "#da7777";
+    return "var(--destructive)";
   }
 
   if (item.status === "in_progress") {
-    return "#7097f1";
+    return "var(--accent)";
   }
 
   switch (item.type) {
     case "root":
-      return "#d3d4da";
+      return "var(--foreground)";
 
     case "stage":
-      return "#737688";
+      return "var(--text-secondary)";
 
     case "milestone":
-      return "#69b997";
+      return "var(--milestone)";
 
     case "asset":
-      return "#548b99";
+      return "var(--asset)";
 
     default:
-      return "#40424e";
+      return "var(--border-strong)";
   }
 }
 
@@ -268,46 +269,34 @@ export function RoadmapCanvas({
 
     fitBounds,
 
+    zoomIn,
+
+    zoomOut,
+
     viewportInitialized,
   } = useReactFlow();
 
   const lastFocusKey = useRef<number | null>(null);
+  const [displayMode, setDisplayMode] = useState<NodeDisplayMode>(() => getNodeDisplayMode(projectConfig.roadmap.defaultZoom));
+  const handleMoveEnd = useCallback((_: unknown, viewport: { zoom: number }) => {
+    const next = getNodeDisplayMode(viewport.zoom);
+    setDisplayMode((current) => current === next ? current : next);
+  }, []);
+  const handleNodeClick: NodeMouseHandler<DiagramNode> = useCallback((_, node) => {
+    onInspect(node.data.item);
+  }, [onInspect]);
 
   const layout = useMemo(
-    () =>
-      buildLayout({
-        expanded,
-
-        active,
-
-        stagesOnly,
-
-        showDependencies: dependencies,
-
-        filter: filterResult,
-
-        toggle: onToggle,
-
-        inspect: onInspect,
-      }),
-    [
+    () => buildLayout({
       expanded,
-
-      active,
-
       stagesOnly,
-
-      dependencies,
-
-      filterResult,
-
-      onToggle,
-
-      onInspect,
-    ],
+      filter: filterResult,
+    }),
+    [expanded, stagesOnly, filterResult],
   );
 
-  const animatedNodes = useAnimatedLayout(layout.nodes);
+  const decorated = useMemo(() => decorateLayout(layout, active, dependencies, onToggle), [layout, active, dependencies, onToggle]);
+  const animatedNodes = useAnimatedLayout(decorated.nodes);
 
   const target = layout.positions.get(focusId);
 
@@ -316,14 +305,26 @@ export function RoadmapCanvas({
       return;
     }
 
-    const bounds = getNodesBounds(layout.nodes);
-
-    void fitBounds(bounds, {
+    void fitBounds(layout.bounds, {
       padding: 0.15,
 
       duration: reducedMotion() ? 0 : 400,
     });
-  }, [fitBounds, layout.nodes]);
+  }, [fitBounds, layout.bounds]);
+
+  useEffect(() => {
+    function handleCanvasShortcut(event: KeyboardEvent) {
+      if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement || target?.isContentEditable) return;
+      const duration = reducedMotion() ? 0 : 180;
+      if (event.key === "+" || event.key === "=") { event.preventDefault(); void zoomIn({ duration }); }
+      else if (event.key === "-") { event.preventDefault(); void zoomOut({ duration }); }
+      else if (event.key === "0") { event.preventDefault(); handleFitView(); }
+    }
+    window.addEventListener("keydown", handleCanvasShortcut);
+    return () => window.removeEventListener("keydown", handleCanvasShortcut);
+  }, [handleFitView, zoomIn, zoomOut]);
 
   useEffect(() => {
     if (!viewportInitialized || lastFocusKey.current === focusKey) {
@@ -350,7 +351,7 @@ export function RoadmapCanvas({
       void setCenter(
         target.x + LAYOUT.nodeWidth / 2,
 
-        target.y + (focusId === "ROOT" ? 260 : LAYOUT.nodeHeight / 2),
+        target.y + (focusId === "ROOT" ? LAYOUT.nodeHeight + LAYOUT.mainGap + LAYOUT.nodeHeight / 2 : LAYOUT.nodeHeight / 2),
 
         {
           zoom: focusId === "ROOT" ? projectConfig.roadmap.defaultZoom : 0.95,
@@ -386,9 +387,12 @@ export function RoadmapCanvas({
       className="canvas-container slb-roadmap-canvas"
       aria-label="Development roadmap canvas"
     >
+      <NodeDisplayModeContext.Provider value={displayMode}>
       <ReactFlow<DiagramNode>
         nodes={animatedNodes}
-        edges={layout.edges}
+        edges={decorated.edges}
+        onNodeClick={handleNodeClick}
+        onMoveEnd={handleMoveEnd}
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
         nodesDraggable={false}
@@ -424,7 +428,7 @@ export function RoadmapCanvas({
             variant={BackgroundVariant.Dots}
             gap={24}
             size={1}
-            color="#2a2b33"
+            color="var(--border-subtle)"
           />
         )}
 
@@ -438,13 +442,14 @@ export function RoadmapCanvas({
             nodeBorderRadius={5}
             nodeStrokeWidth={0}
             maskColor="rgba(8, 8, 11, 0.64)"
-            maskStrokeColor="#707d9c"
+            maskStrokeColor="var(--muted-foreground)"
             maskStrokeWidth={1.5}
-            bgColor="#141419"
+            bgColor="var(--surface)"
             ariaLabel="Roadmap minimap"
           />
         )}
       </ReactFlow>
+      </NodeDisplayModeContext.Provider>
 
       <CanvasControls
         grid={grid}

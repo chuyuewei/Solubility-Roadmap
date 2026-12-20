@@ -437,7 +437,7 @@ export function Inspector({
               }}
             >
               {copyResult === "id" ? (
-                <Check size={15} color="#72cfa0" />
+                <Check size={15} color="var(--success)" />
               ) : (
                 <Copy size={15} />
               )}
@@ -458,7 +458,7 @@ export function Inspector({
               }}
             >
               {copyResult === "link" ? (
-                <Check size={15} color="#72cfa0" />
+                <Check size={15} color="var(--success)" />
               ) : (
                 <Link2 size={16} />
               )}

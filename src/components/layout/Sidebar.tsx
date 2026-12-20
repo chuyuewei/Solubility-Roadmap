@@ -1,4 +1,4 @@
-import { Check, ChevronDown, Flag, GitBranch, Workflow } from "lucide-react";
+import { Check, ChevronDown, Flag, GitBranch, Info, Workflow } from "lucide-react";
 
 import type { ReactNode } from "react";
 
@@ -21,7 +21,9 @@ interface SidebarProps {
 
   onSelect: (item: RoadmapItem) => void;
 
-  onOverview: () => void;
+  onRoadmapRoot: () => void;
+
+  onProjectOverview: () => void;
 }
 
 interface NavigationGroupProps {
@@ -102,7 +104,7 @@ function StageLink({ stage, index, active, onSelect }: StageLinkProps) {
       >
         <span className="slb-stage-number">
           {completed ? (
-            <Check size={13} strokeWidth={2} className="text-emerald-400" />
+            <Check size={13} strokeWidth={2} className="text-success" />
           ) : (
             number
           )}
@@ -127,7 +129,7 @@ function StageLink({ stage, index, active, onSelect }: StageLinkProps) {
   );
 }
 
-export function Sidebar({ active, onSelect, onOverview }: SidebarProps) {
+export function Sidebar({ active, onSelect, onRoadmapRoot, onProjectOverview }: SidebarProps) {
   const progress = getProgress(stages);
 
   const activeStage = stages.find((stage) => {
@@ -145,7 +147,7 @@ export function Sidebar({ active, onSelect, onOverview }: SidebarProps) {
         <div className="slb-project-heading">
           <span className="slb-label">Project</span>
 
-          <span className="slb-project-tag">ROBLOX</span>
+          <span className="slb-project-tag">{projectConfig.platform.toUpperCase()}</span>
         </div>
 
         <div className="slb-project-name">{projectConfig.name}</div>
@@ -153,12 +155,12 @@ export function Sidebar({ active, onSelect, onOverview }: SidebarProps) {
         <div className="slb-project-status">
           <span className="slb-stage-status-dot" />
 
-          {projectConfig.status}
+          {projectConfig.gameStatus}
         </div>
 
         <div className="slb-progress-section">
           <div className="slb-progress-heading">
-            <span>Development progress</span>
+            <span>Overall progress</span>
 
             <span className="slb-progress-value">{progress.percentage}%</span>
           </div>
@@ -194,17 +196,27 @@ export function Sidebar({ active, onSelect, onOverview }: SidebarProps) {
       {/* Navigation */}
 
       <nav className="slb-sidebar-scroll">
-        <button
-          type="button"
-          className="slb-navigation-item slb-overview-link"
-          data-active={active === "ROOT"}
-          aria-current={active === "ROOT" ? "page" : undefined}
-          onClick={onOverview}
-        >
-          <Workflow size={15} strokeWidth={1.7} />
-
-          <span>Master Roadmap</span>
-        </button>
+        <section className="slb-navigation-group slb-general-group">
+          <div className="slb-group-heading">General</div>
+          <button
+            type="button"
+            className="slb-navigation-item slb-overview-link"
+            data-active={active === "ROOT"}
+            aria-current={active === "ROOT" ? "page" : undefined}
+            onClick={onRoadmapRoot}
+          >
+            <Workflow size={15} strokeWidth={1.7} />
+            <span className="slb-navigation-title">Master Roadmap</span>
+          </button>
+          <button
+            type="button"
+            className="slb-navigation-item"
+            onClick={onProjectOverview}
+          >
+            <Info size={15} strokeWidth={1.7} />
+            <span className="slb-navigation-title">Project Overview</span>
+          </button>
+        </section>
 
         <NavigationGroup
           title="Development"
@@ -245,7 +257,7 @@ export function Sidebar({ active, onSelect, onOverview }: SidebarProps) {
                   <Flag
                     size={13}
                     strokeWidth={1.6}
-                    className={completed ? "text-emerald-400" : "text-zinc-500"}
+                    className={completed ? "text-success" : "text-muted-foreground"}
                   />
 
                   <span className="slb-navigation-title">
@@ -264,10 +276,10 @@ export function Sidebar({ active, onSelect, onOverview }: SidebarProps) {
         <div className="slb-version">
           <GitBranch size={13} strokeWidth={1.7} />
 
-          <span>{projectConfig.version}</span>
+          <span>{projectConfig.gameVersion}</span>
         </div>
 
-        <span className="slb-internal-label">Internal</span>
+        <span className="slb-internal-label">Internal Development</span>
       </div>
     </aside>
   );

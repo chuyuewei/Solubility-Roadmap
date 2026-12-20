@@ -10,7 +10,7 @@ export const rootItem: RoadmapItem = {
   description: projectConfig.description,
   type: "root",
   status: "not_started",
-  version: projectConfig.version,
+  version: projectConfig.gameVersion,
 };
 
 /**

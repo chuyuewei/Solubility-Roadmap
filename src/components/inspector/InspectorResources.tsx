@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { BookOpen, ExternalLink, Globe, Search } from "lucide-react";
 
 import {
@@ -29,7 +30,17 @@ function parseExternalUrl(value: string): URL | null {
   }
 }
 
+const searchPlatforms = [
+  { id: "roblox", label: "Roblox Creator Store", url: (q: string) => `https://create.roblox.com/store/models?keyword=${encodeURIComponent(q)}` },
+  { id: "sketchfab", label: "Sketchfab", url: (q: string) => `https://sketchfab.com/search?type=models&q=${encodeURIComponent(q)}` },
+  { id: "ambientcg", label: "ambientCG", url: (q: string) => `https://ambientcg.com/list?search=${encodeURIComponent(q)}` },
+  { id: "freesound", label: "Freesound", url: (q: string) => `https://freesound.org/search/?q=${encodeURIComponent(q)}` },
+  { id: "fab", label: "Fab", url: (q: string) => `https://www.fab.com/search?q=${encodeURIComponent(q)}` },
+  { id: "google", label: "Web search", url: (q: string) => `https://www.google.com/search?q=${encodeURIComponent(q)}` },
+];
+
 export function InspectorResources({ item }: InspectorResourcesProps) {
+  const [platformId, setPlatformId] = useState(item.type === "asset" && /audio|sound/i.test(item.title) ? "freesound" : item.type === "asset" ? "roblox" : "google");
   const resources = item.resources ?? [];
 
   const keywords = [
@@ -115,33 +126,25 @@ export function InspectorResources({ item }: InspectorResourcesProps) {
 
       {keywords.length > 0 && (
         <InspectorSection
-          title="Search keywords"
+          title={item.type === "asset" ? "Asset search" : "Search keywords"}
           icon={Search}
           count={keywords.length}
         >
+          <label className="slb-ins-platform-picker">
+            <span>Search platform</span>
+            <select value={platformId} onChange={(event) => setPlatformId(event.target.value)}>
+              {searchPlatforms.map((platform) => <option key={platform.id} value={platform.id}>{platform.label}</option>)}
+            </select>
+          </label>
           <div className="slb-ins-keywords">
-            {keywords.map((keyword) => (
-              <a
-                key={keyword}
-                className="slb-ins-keyword"
-                href={
-                  "https://www.google.com/search?q=" +
-                  encodeURIComponent(keyword)
-                }
-                target="_blank"
-                rel="noopener noreferrer"
-                referrerPolicy="no-referrer"
-              >
-                <Search size={12} strokeWidth={1.7} />
-
-                <span>{keyword}</span>
-              </a>
-            ))}
+            {keywords.map((keyword) => {
+              const platform = searchPlatforms.find((entry) => entry.id === platformId) ?? searchPlatforms[0];
+              return <a key={keyword} className="slb-ins-keyword" href={platform.url(keyword)} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">
+                <Search size={12} strokeWidth={1.7} /><span>{keyword}</span><ExternalLink size={11}/>
+              </a>;
+            })}
           </div>
-
-          <p className="slb-ins-caption">
-            Select a keyword to search on Google.
-          </p>
+          <p className="slb-ins-caption">Search opens the selected platform in a new tab. Check each listing’s license before use.</p>
         </InspectorSection>
       )}
     </div>

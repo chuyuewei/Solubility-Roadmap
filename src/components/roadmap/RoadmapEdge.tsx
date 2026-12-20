@@ -172,12 +172,12 @@ export function RoadmapEdge({
   const dependency = kind === "dependency";
 
   const stroke = dependency
-    ? "#b29af5"
+    ? "var(--system)"
     : highlighted
-      ? "#7899eb"
+      ? "var(--accent)"
       : main
-        ? "#494b57"
-        : "#353741";
+        ? "var(--border-strong)"
+        : "var(--border)";
 
   return (
     <BaseEdge

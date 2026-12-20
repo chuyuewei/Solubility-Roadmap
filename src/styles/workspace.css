@@ -8,24 +8,24 @@
   --slb-sidebar-width: 252px;
   --slb-status-height: 29px;
 
-  --slb-background: #0c0c0f;
-  --slb-panel: #101013;
-  --slb-panel-elevated: #17171c;
+  --slb-background: var(--background);
+  --slb-panel: var(--sidebar);
+  --slb-panel-elevated: var(--elevated);
 
-  --slb-border: #25252b;
-  --slb-border-strong: #34343c;
+  --slb-border: var(--border-subtle);
+  --slb-border-strong: var(--border-strong);
 
-  --slb-text: #ececf0;
-  --slb-text-secondary: #a0a0ab;
-  --slb-text-muted: #858590;
+  --slb-text: var(--foreground);
+  --slb-text-secondary: var(--text-secondary);
+  --slb-text-muted: var(--muted-foreground);
 
-  --slb-accent: #94afff;
+  --slb-accent: var(--accent);
 
-  --slb-success: #65c69a;
+  --slb-success: var(--success);
 
-  --slb-radius: 7px;
+  --slb-radius: var(--radius-default);
 
-  --slb-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --slb-ease: var(--ease-standard);
 }
 
 /* ============================================================
@@ -74,7 +74,7 @@
 
   gap: 16px;
 
-  background: #101013;
+  background: var(--sidebar);
 
   border-bottom: 1px solid var(--slb-border);
 
@@ -101,19 +101,19 @@
   width: 31px;
   height: 31px;
 
-  color: #9696a2;
+  color: var(--text-secondary);
 
   border-radius: 6px;
 
   transition:
-    background-color 150ms ease,
-    color 150ms ease;
+    background-color var(--motion-fast) var(--ease-standard),
+    color var(--motion-fast) var(--ease-standard);
 }
 
 .workspace-icon-button:hover {
-  color: #f4f4f5;
+  color: var(--foreground);
 
-  background: #202025;
+  background: var(--hover);
 }
 
 .header-divider {
@@ -124,7 +124,7 @@
 
   margin: 0 5px;
 
-  background: #2b2b31;
+  background: var(--border);
 }
 
 .workspace-brand {
@@ -137,7 +137,7 @@
 
   color: var(--slb-text);
 
-  transition: opacity 150ms ease;
+  transition: opacity var(--motion-fast) var(--ease-standard);
 }
 
 .workspace-brand:hover {
@@ -159,17 +159,17 @@
 
   margin-left: 5px;
 
-  color: #898994;
+  color: var(--muted-foreground);
 
   font-size: 12.5px;
 }
 
 .workspace-breadcrumb svg {
-  color: #565661;
+  color: var(--text-disabled);
 }
 
 .workspace-breadcrumb .breadcrumb-active {
-  color: #ceced6;
+  color: var(--foreground);
 }
 
 .workspace-search {
@@ -183,27 +183,27 @@
 
   padding: 0 9px;
 
-  background: #16161a;
+  background: var(--surface);
 
-  border: 1px solid #2b2b32;
+  border: 1px solid var(--border);
   border-radius: var(--slb-radius);
 
-  color: #898994;
+  color: var(--muted-foreground);
 
   font-size: 12px;
 
   transition:
-    background-color 150ms ease,
-    border-color 150ms ease,
-    color 150ms ease;
+    background-color var(--motion-fast) var(--ease-standard),
+    border-color var(--motion-fast) var(--ease-standard),
+    color var(--motion-fast) var(--ease-standard);
 }
 
 .workspace-search:hover {
-  color: #d4d4dc;
+  color: var(--foreground);
 
-  background: #1b1b20;
+  background: var(--elevated);
 
-  border-color: #393940;
+  border-color: var(--border-strong);
 }
 
 .workspace-search kbd {
@@ -211,13 +211,13 @@
 
   padding: 1px 5px;
 
-  border: 1px solid #34343c;
+  border: 1px solid var(--border-strong);
 
   border-radius: 4px;
 
-  color: #8c8c98;
+  color: var(--muted-foreground);
 
-  font-family: "Geist Mono Variable", monospace;
+  font-family: var(--font-family-mono);
 
   font-size: 10px;
 }
@@ -242,7 +242,7 @@
 
   z-index: 14;
 
-  animation: slb-sidebar-enter 180ms var(--slb-ease);
+  animation: slb-sidebar-enter var(--motion-panel) var(--ease-standard);
 }
 
 @keyframes slb-sidebar-enter {
@@ -276,7 +276,7 @@
 }
 
 .slb-label {
-  color: #858590;
+  color: var(--muted-foreground);
 
   font-size: 10.5px;
   font-weight: 550;
@@ -289,15 +289,15 @@
 .slb-project-tag {
   padding: 2px 6px;
 
-  border: 1px solid #2d2d35;
+  border: 1px solid var(--border);
 
   border-radius: 4px;
 
-  background: #16161a;
+  background: var(--surface);
 
-  color: #8e8e99;
+  color: var(--muted-foreground);
 
-  font-family: "Geist Mono Variable", monospace;
+  font-family: var(--font-family-mono);
 
   font-size: 9px;
 
@@ -305,7 +305,7 @@
 }
 
 .slb-project-name {
-  color: #f0f0f3;
+  color: var(--foreground);
 
   font-size: 18px;
   font-weight: 580;
@@ -321,7 +321,7 @@
 
   margin-top: 5px;
 
-  color: #92929d;
+  color: var(--muted-foreground);
 
   font-size: 12px;
 }
@@ -348,15 +348,15 @@
   align-items: center;
   justify-content: space-between;
 
-  color: #a1a1ad;
+  color: var(--text-secondary);
 
   font-size: 11.5px;
 }
 
 .slb-progress-value {
-  color: #d4d4dc;
+  color: var(--foreground);
 
-  font-family: "Geist Mono Variable", monospace;
+  font-family: var(--font-family-mono);
 
   font-size: 11px;
 }
@@ -369,7 +369,7 @@
 
   overflow: hidden;
 
-  background: #292930;
+  background: var(--border);
 
   border-radius: 999px;
 }
@@ -381,7 +381,7 @@
 
   background: var(--slb-accent);
 
-  transition: width 450ms var(--slb-ease);
+  transition: width var(--motion-panel) var(--ease-standard);
 }
 
 .slb-progress-caption {
@@ -392,19 +392,19 @@
 
   margin-top: 10px;
 
-  color: #858590;
+  color: var(--muted-foreground);
 
   font-size: 11px;
 }
 
 .slb-progress-caption > span:first-child {
-  color: #c4c4ce;
+  color: var(--foreground);
 
   font-weight: 500;
 }
 
 .slb-progress-slash {
-  color: #656570;
+  color: var(--text-disabled);
 }
 
 /* ============================================================
@@ -439,7 +439,7 @@
 
   margin-bottom: 7px;
 
-  color: #858590;
+  color: var(--muted-foreground);
 
   font-size: 10.5px;
   font-weight: 550;
@@ -448,19 +448,19 @@
 
   letter-spacing: 0.09em;
 
-  transition: color 150ms ease;
+  transition: color var(--motion-fast) var(--ease-standard);
 }
 
 .slb-group-trigger:hover {
-  color: #c7c7d0;
+  color: var(--foreground);
 }
 
 .slb-group-count {
-  color: #747480;
+  color: var(--muted-foreground);
 
   font-size: 10px;
 
-  font-family: "Geist Mono Variable", monospace;
+  font-family: var(--font-family-mono);
 
   letter-spacing: 0;
 }
@@ -468,7 +468,7 @@
 .slb-group-chevron {
   margin-left: auto;
 
-  transition: transform 180ms var(--slb-ease);
+  transition: transform var(--motion-panel) var(--ease-standard);
 }
 
 .slb-group-chevron.is-closed {
@@ -481,7 +481,7 @@
 
   gap: 2px;
 
-  animation: slb-content-enter 160ms var(--slb-ease);
+  animation: slb-content-enter var(--motion-popover) var(--slb-ease);
 }
 
 @keyframes slb-content-enter {
@@ -513,27 +513,27 @@
 
   text-align: left;
 
-  color: #a1a1ad;
+  color: var(--text-secondary);
 
   font-size: 12.5px;
 
   user-select: none;
 
   transition:
-    background-color 140ms ease,
-    color 140ms ease;
+    background-color var(--motion-fast) var(--ease-standard),
+    color var(--motion-fast) var(--ease-standard);
 }
 
 .slb-navigation-item:hover {
-  background: #1a1a20;
+  background: var(--elevated);
 
-  color: #e4e4eb;
+  color: var(--foreground);
 }
 
 .slb-navigation-item[data-active="true"] {
-  background: #222229;
+  background: var(--border-subtle);
 
-  color: #f1f1f5;
+  color: var(--foreground);
 }
 
 .slb-navigation-item[data-active="true"]::before {
@@ -571,9 +571,9 @@
   align-items: center;
   justify-content: center;
 
-  color: #7d7d89;
+  color: var(--muted-foreground);
 
-  font-family: "Geist Mono Variable", monospace;
+  font-family: var(--font-family-mono);
 
   font-size: 10.5px;
 }
@@ -594,9 +594,9 @@
 }
 
 .slb-navigation-progress {
-  color: #8c8c97;
+  color: var(--muted-foreground);
 
-  font-family: "Geist Mono Variable", monospace;
+  font-family: var(--font-family-mono);
 
   font-size: 10px;
 }
@@ -625,15 +625,15 @@
 
   gap: 8px;
 
-  color: #9696a2;
+  color: var(--text-secondary);
 
-  font-family: "Geist Mono Variable", monospace;
+  font-family: var(--font-family-mono);
 
   font-size: 11px;
 }
 
 .slb-internal-label {
-  color: #80808b;
+  color: var(--muted-foreground);
 
   font-size: 11px;
 }
@@ -653,11 +653,11 @@
 
   padding: 0 17px;
 
-  background: #101013;
+  background: var(--sidebar);
 
   border-top: 1px solid var(--slb-border);
 
-  color: #898994;
+  color: var(--muted-foreground);
 
   font-size: 11px;
 
@@ -684,14 +684,14 @@
 }
 
 .slb-status-item svg {
-  color: #858590;
+  color: var(--muted-foreground);
 }
 
 .slb-status-divider {
   width: 1px;
   height: 12px;
 
-  background: #303037;
+  background: var(--border-strong);
 }
 
 .slb-ready-dot {
@@ -706,7 +706,7 @@
 .slb-selected-id {
   color: var(--slb-accent);
 
-  font-family: "Geist Mono Variable", monospace;
+  font-family: var(--font-family-mono);
 
   font-size: 10px;
 }
@@ -725,25 +725,25 @@
 
   padding: 7px 10px;
 
-  border: 1px solid #393941;
+  border: 1px solid var(--border-strong);
 
   border-radius: 6px;
 
-  background: #202026;
+  background: var(--hover);
 
-  color: #e4e4eb;
+  color: var(--foreground);
 
   font-size: 11.5px;
 
   box-shadow: 0 8px 25px rgba(0, 0, 0, 0.28);
 
-  animation: slb-tooltip-enter 130ms var(--slb-ease);
+  animation: slb-tooltip-enter var(--motion-fast) var(--ease-standard);
 }
 
 .slb-tooltip kbd {
-  color: #a1a1ad;
+  color: var(--text-secondary);
 
-  font-family: "Geist Mono Variable", monospace;
+  font-family: var(--font-family-mono);
 
   font-size: 10px;
 }
@@ -775,7 +775,7 @@
 
   backdrop-filter: blur(5px);
 
-  animation: slb-fade-in 150ms ease;
+  animation: slb-fade-in var(--motion-fast) var(--ease-standard);
 }
 
 @keyframes slb-fade-in {
@@ -804,15 +804,15 @@
 
   z-index: 81;
 
-  background: #17171b;
+  background: var(--muted);
 
-  border: 1px solid #34343c;
+  border: 1px solid var(--border-strong);
 
   border-radius: 14px;
 
   box-shadow: 0 30px 100px rgba(0, 0, 0, 0.45);
 
-  animation: slb-dialog-enter 180ms var(--slb-ease);
+  animation: slb-dialog-enter var(--motion-panel) var(--ease-standard);
 }
 
 @keyframes slb-dialog-enter {
@@ -843,7 +843,7 @@
 
   gap: 10px;
 
-  color: #ededf0;
+  color: var(--foreground);
 
   font-size: 15px;
   font-weight: 560;
@@ -852,13 +852,13 @@
 }
 
 .slb-dialog-title svg {
-  color: #a1a1ad;
+  color: var(--text-secondary);
 }
 
 .slb-dialog-description {
   padding: 7px 24px 20px;
 
-  color: #8e8e9a;
+  color: var(--muted-foreground);
 
   font-size: 12px;
 }
@@ -876,7 +876,7 @@
 .slb-shortcut-group h3 {
   margin-bottom: 9px;
 
-  color: #898994;
+  color: var(--muted-foreground);
 
   font-size: 10.5px;
   font-weight: 550;
@@ -893,7 +893,7 @@
   align-items: center;
   justify-content: space-between;
 
-  color: #c9c9d3;
+  color: var(--foreground);
 
   font-size: 12.5px;
 }
@@ -915,17 +915,17 @@
 
   padding: 0 7px;
 
-  background: #222228;
+  background: var(--border-subtle);
 
-  border: 1px solid #373740;
+  border: 1px solid var(--border-strong);
 
   border-bottom-width: 2px;
 
   border-radius: 5px;
 
-  color: #c9c9d3;
+  color: var(--foreground);
 
-  font-family: "Geist Mono Variable", monospace;
+  font-family: var(--font-family-mono);
 
   font-size: 10.5px;
 }
@@ -935,7 +935,7 @@
 
   border-top: 1px solid var(--slb-border);
 
-  color: #898994;
+  color: var(--muted-foreground);
 
   font-size: 11.5px;
 }
@@ -1047,4 +1047,21 @@
   .workspace-header {
     gap: 6px;
   }
+}
+
+.slb-general-group { margin-top: 2px; }
+.slb-group-heading {
+  padding: 5px 9px;
+  margin-bottom: 7px;
+  color: var(--muted-foreground);
+  font-size: 10px;
+  font-weight: 550;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+.slb-internal-label { white-space: nowrap; }
+
+@media (max-width: 380px) {
+  .slb-internal-label { font-size: 9px; }
+  .slb-sidebar-footer { padding-inline: 12px; }
 }

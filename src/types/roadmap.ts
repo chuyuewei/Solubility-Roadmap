@@ -26,6 +26,20 @@ export interface Resource {
   description?: string;
 }
 
+export interface AssetMetadata {
+  category: string;
+  acquisition?: string[];
+  productionTools?: string[];
+  importFormats?: string[];
+  license?: { name?: string; url?: string; verified?: boolean; attributionRequired?: boolean; modificationAllowed?: boolean; commercialUseAllowed?: boolean };
+  specifications?: { triangleBudget?: number; textureResolution?: string; collision?: string; pivot?: string; notes?: string[] };
+  productionSteps?: string[];
+  integration?: string[];
+  maintenance?: string[];
+  placeholder?: boolean;
+  usedByIds?: string[];
+}
+
 export interface RoadmapItem {
   /**
    * Unique and stable node ID.
@@ -92,6 +106,9 @@ export interface RoadmapItem {
    * Suggested search terms.
    */
   keywords?: string[];
+
+  /** Optional asset-specific acquisition, license and production data. */
+  asset?: AssetMetadata;
 
   /**
    * Nested development items.
