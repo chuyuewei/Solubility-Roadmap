@@ -26,6 +26,7 @@ import { clampZoom, ViewportController, type FlowViewport, type ViewportRequestK
 import { getRoadmapItem, roadmapIndex } from "@/lib/roadmap-index";
 import { collectBranchIds, collectExpandableIds } from "@/lib/structural-navigation";
 import { getNodeDirectLink } from "@/hooks/useInspectorNavigation";
+import { formatDevelopmentBrief } from "@/lib/development-brief";
 
 import { projectConfig } from "@/config/project";
 
@@ -44,6 +45,19 @@ const nodeTypes = {
 const edgeTypes = {
   roadmapEdge: RoadmapEdge,
 };
+
+function getAncestorTitles(id: string): string[] {
+  const titles: string[] = [];
+  let parent = roadmapIndex.parentById.get(id);
+  const seen = new Set<string>();
+  while (parent && !seen.has(parent)) {
+    seen.add(parent);
+    const item = roadmapIndex.byId.get(parent);
+    if (item && item.id !== "ROOT") titles.unshift(item.title);
+    parent = roadmapIndex.parentById.get(parent);
+  }
+  return titles;
+}
 
 interface NodeContextMenuState { item: RoadmapItem; x: number; y: number }
 
@@ -315,6 +329,7 @@ export function RoadmapCanvas({
   const layoutForResize = useRef<ReturnType<typeof buildLayout> | null>(null);
   const [displayMode, setDisplayMode] = useState<NodeDisplayMode>(() => getNodeDisplayMode(projectConfig.roadmap.defaultZoom));
   const [contextMenu, setContextMenu] = useState<NodeContextMenuState | null>(null);
+  const [contextFeedback, setContextFeedback] = useState<string | null>(null);
   const contextMenuRef = useRef<HTMLDivElement | null>(null);
   const lastCssZoom = useRef<number>(projectConfig.roadmap.defaultZoom);
   const handleMove = useCallback((_: unknown, viewport: FlowViewport) => {
@@ -389,11 +404,28 @@ export function RoadmapCanvas({
     setContextMenu({ item: node.data.item, x: Math.max(padding, Math.min(event.clientX, window.innerWidth - 250 - padding)), y: Math.max(padding, Math.min(event.clientY, window.innerHeight - 380 - padding)) });
   }, []);
   const runMenuAction = useCallback((action: () => void) => { setContextMenu(null); action(); }, []);
+  const copyFromMenu = useCallback(async (value: string, label: string) => {
+    setContextMenu(null);
+    try {
+      if (!navigator.clipboard?.writeText || !window.isSecureContext) throw new Error("Clipboard unavailable in this context");
+      await navigator.clipboard.writeText(value);
+      setContextFeedback(`${label} copied`);
+    } catch {
+      setContextFeedback(`Unable to copy ${label.toLowerCase()}. Clipboard permission or secure context is required.`);
+    }
+    window.setTimeout(() => setContextFeedback(null), 3200);
+  }, []);
   const contextBranchIds = contextMenu ? collectBranchIds(contextMenu.item) : new Set<string>();
   const contextBranchExpanded = [...expanded].some((id) => contextBranchIds.has(id));
   useEffect(() => {
     if (!contextMenu) return;
-    contextMenuRef.current?.querySelector<HTMLButtonElement>("button")?.focus();
+    const menu = contextMenuRef.current;
+    if (menu) {
+      const bounds = menu.getBoundingClientRect();
+      menu.style.left = `${Math.max(8, Math.min(contextMenu.x, window.innerWidth - bounds.width - 8))}px`;
+      menu.style.top = `${Math.max(8, Math.min(contextMenu.y, window.innerHeight - bounds.height - 8))}px`;
+      menu.querySelector<HTMLButtonElement>("button")?.focus();
+    }
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") { event.preventDefault(); setContextMenu(null); return; }
       if (event.key !== "ArrowDown" && event.key !== "ArrowUp" && event.key !== "Home" && event.key !== "End") return;
@@ -659,6 +691,7 @@ export function RoadmapCanvas({
         </div>
       )}
 
+      {contextFeedback && <div className="slb-context-feedback" role="status" aria-live="polite">{contextFeedback}</div>}
       {contextMenu && <div
         ref={contextMenuRef}
         className="slb-node-context-menu"
@@ -667,7 +700,8 @@ export function RoadmapCanvas({
         style={{ left: contextMenu.x, top: contextMenu.y }}
         onContextMenu={(event) => event.preventDefault()}
       >
-        <div className="slb-node-context-heading">{contextMenu.item.title}</div>
+        <div className="slb-node-context-heading" title={contextMenu.item.title}>{contextMenu.item.title}</div>
+        <div className="slb-node-context-meta">{contextMenu.item.type.toUpperCase()} · <code>{contextMenu.item.id}</code></div>
         <button role="menuitem" type="button" onClick={() => runMenuAction(() => onInspect(contextMenu.item))}>Open Details</button>
         {contextMenu.item.children?.length ? <>
           {contextMenu.item.id !== focusRoot?.id && <button role="menuitem" type="button" onClick={() => runMenuAction(() => focusItemHandler(contextMenu.item))}>Focus Branch</button>}
@@ -679,8 +713,12 @@ export function RoadmapCanvas({
           {expanded.size > 0 && <button role="menuitem" type="button" onClick={() => runMenuAction(() => onBranchOperation(contextMenu.item, "collapse-others"))}>Collapse Other Branches</button>}
         </> : <button role="menuitem" type="button" onClick={() => runMenuAction(() => fitBranch(contextMenu.item))}>Center Node</button>}
         <div className="slb-node-context-separator" />
-        <button role="menuitem" type="button" onClick={() => runMenuAction(() => { void navigator.clipboard?.writeText(contextMenu.item.id).catch(() => {}); })}>Copy Node ID</button>
-        <button role="menuitem" type="button" onClick={() => runMenuAction(() => { void navigator.clipboard?.writeText(getNodeDirectLink(contextMenu.item.id)).catch(() => {}); })}>Copy Direct Link</button>
+        <div className="slb-node-context-separator" />
+        <button role="menuitem" type="button" onClick={() => void copyFromMenu(contextMenu.item.id, "Node ID")}>Copy ID</button>
+        <button role="menuitem" type="button" onClick={() => void copyFromMenu(contextMenu.item.title, "Title")}>Copy Title</button>
+        <button role="menuitem" type="button" onClick={() => void copyFromMenu(getNodeDirectLink(contextMenu.item.id), "Direct link")}>Copy Direct Link</button>
+        <button role="menuitem" type="button" onClick={() => void copyFromMenu([...getAncestorTitles(contextMenu.item.id), contextMenu.item.title].filter((title, index, values) => index === 0 || title !== values[index - 1]).join(" > "), "Breadcrumb path")}>Copy Breadcrumb Path</button>
+        <button role="menuitem" type="button" onClick={() => void copyFromMenu(formatDevelopmentBrief(contextMenu.item, roadmapIndex), "Development brief")}>Copy Development Brief</button>
       </div>}
     </section>
   );
