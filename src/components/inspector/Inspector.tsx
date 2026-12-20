@@ -69,6 +69,7 @@ interface InspectorProps {
   canGoForward: boolean;
   initialTab?: InspectorTab;
   onTabChange?: (tab: InspectorTab) => void;
+  searchTarget?: { nodeId: string; tab: InspectorTab; key: number } | null;
 }
 
 const DEFAULT_WIDTH = 416;
@@ -121,10 +122,12 @@ export function Inspector({
   canGoForward,
   initialTab = "overview",
   onTabChange,
+  searchTarget,
 }: InspectorProps) {
   const [tab, setTab] = useState<InspectorTab>(initialTab);
   const tabByItemRef = useRef(new Map<string, InspectorTab>([[item.id, initialTab]]));
   const previousItemId = useRef(item.id);
+  const appliedSearchTargetKey = useRef<number | undefined>(undefined);
 
   const [savedWidth, setSavedWidth] = usePreference<number>(
     "inspector-width",
@@ -214,17 +217,24 @@ export function Inspector({
   ];
 
   useEffect(() => {
+    const forceSearchTab = searchTarget?.nodeId === item.id && searchTarget.key !== appliedSearchTargetKey.current;
+    if (forceSearchTab) appliedSearchTargetKey.current = searchTarget.key;
     if (previousItemId.current !== item.id) {
       tabByItemRef.current.set(previousItemId.current, tab);
       previousItemId.current = item.id;
-      const remembered = tabByItemRef.current.get(item.id) ?? "overview";
+      const remembered = forceSearchTab ? searchTarget.tab : tabByItemRef.current.get(item.id) ?? initialTab;
       const next = item.type !== "asset" && remembered === "lifecycle" ? "overview" : remembered;
+      setTab(next);
+      tabByItemRef.current.set(item.id, next);
+      onTabChange?.(next);
+    } else if (forceSearchTab) {
+      const next = item.type !== "asset" && searchTarget.tab === "lifecycle" ? "overview" : searchTarget.tab;
       setTab(next);
       tabByItemRef.current.set(item.id, next);
       onTabChange?.(next);
     }
     setCopyResult(null);
-  }, [item.id, item.type, tab, onTabChange]);
+  }, [item.id, item.type, tab, initialTab, onTabChange, searchTarget]);
 
   useEffect(() => {
     if (scrollRef.current) {

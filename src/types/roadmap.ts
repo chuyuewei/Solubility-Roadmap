@@ -229,6 +229,9 @@ export interface RoadmapItem {
    */
   keywords?: string[];
 
+  /** Explicit source-authored bilingual synonyms; never automatically translated. */
+  searchAliases?: string[];
+
   /** Optional asset-specific acquisition, license and production data. */
   asset?: AssetMetadata;
 

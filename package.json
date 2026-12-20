@@ -9,8 +9,10 @@
     "test:layout": "node --experimental-strip-types --test tests/layout-engine.test.mjs",
     "test:viewport": "node --experimental-strip-types --test tests/viewport-controller.test.mjs",
     "test:navigation": "node --experimental-strip-types --test tests/structural-navigation.test.mjs",
+    "test:navigation-history": "node --experimental-strip-types --test tests/navigation-history.test.mjs",
     "test:relationships": "node --experimental-strip-types --test tests/relationship-index.test.mjs",
     "test:progress": "node --experimental-strip-types --test tests/progress.test.mjs",
+    "test:search": "node --experimental-strip-types --experimental-loader ./tests/search-alias-loader.mjs --test tests/roadmap-search.test.mjs tests/roadmap-search.integration.mjs tests/filter-engine.integration.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

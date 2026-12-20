@@ -6,6 +6,7 @@ import {
   ArrowDown,
   ArrowUp,
   CornerDownLeft,
+  CircleHelp,
   History,
   Search,
   SearchX,
@@ -21,10 +22,13 @@ import {
 import {
   getNodePath,
   getSearchTokens,
-  searchRoadmap,
+  searchRoadmapDetailed,
+  getSearchSuggestions,
   type SearchCategory,
   type SearchResult,
 } from "@/lib/roadmap-search";
+import { convertSearchFilters } from "@/lib/filter-engine";
+import type { SearchFilter } from "@/lib/search-query";
 
 import type { RoadmapItem } from "@/types/roadmap";
 
@@ -33,7 +37,9 @@ interface RoadmapSearchProps {
 
   onOpenChange: (open: boolean) => void;
 
-  onSelect: (item: RoadmapItem) => void;
+  onSelect: (item: RoadmapItem, tab?: "overview" | "tasks" | "resources" | "lifecycle" | "related") => void;
+
+  onApplyFilters?: (conditions: SearchFilter[]) => void;
 
   recentItems: RoadmapItem[];
 
@@ -143,6 +149,8 @@ export function RoadmapSearch({
 
   onSelect,
 
+  onApplyFilters,
+
   recentItems,
 
   onClearRecent,
@@ -154,6 +162,8 @@ export function RoadmapSearch({
   const [activeIndex, setActiveIndex] = useState(0);
 
   const [limit, setLimit] = useState(RESULT_PAGE_SIZE);
+  const [suggestionsOpen, setSuggestionsOpen] = useState(true);
+  const [syntaxOpen, setSyntaxOpen] = useState(false);
 
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -161,6 +171,10 @@ export function RoadmapSearch({
 
   const showRecent =
     !query.trim() && category === "all" && recentItems.length > 0;
+
+  const queryData = useMemo(() => searchRoadmapDetailed(query, category), [query, category]);
+  const convertibleFilters=useMemo(()=>convertSearchFilters(queryData.parsed.filters),[queryData.parsed.filters]);
+  const querySuggestions = useMemo(() => suggestionsOpen ? getSearchSuggestions(query) : [], [query, suggestionsOpen]);
 
   const results = useMemo<SearchResult[]>(() => {
     if (!open) {
@@ -174,16 +188,13 @@ export function RoadmapSearch({
         score: 0,
 
         path: getNodePath(item),
+        matchingFields: [],
+        targetTab: "overview" as const,
       }));
     }
 
-    return searchRoadmap(
-      query,
-
-      category,
-    );
-  }, [open, query, category, recentItems, showRecent]);
-
+    return queryData.results;
+  }, [open, queryData, recentItems, showRecent]);
   const visibleResults = results.slice(0, limit);
 
   const selectedIndex = Math.min(
@@ -215,6 +226,7 @@ export function RoadmapSearch({
       setActiveIndex(0);
 
       setLimit(RESULT_PAGE_SIZE);
+      setSuggestionsOpen(true);
     }
   }, [open]);
 
@@ -228,10 +240,9 @@ export function RoadmapSearch({
     });
   }, [selectedIndex, limit]);
 
-  function selectItem(item: RoadmapItem) {
+  function selectItem(result: SearchResult) {
     onOpenChange(false);
-
-    onSelect(item);
+    onSelect(result.item, result.targetTab);
   }
 
   return (
@@ -274,6 +285,7 @@ export function RoadmapSearch({
               spellCheck={false}
               onChange={(event) => {
                 setQuery(event.target.value);
+                setSuggestionsOpen(true);
               }}
               onKeyDown={(event) => {
                 if (event.nativeEvent.isComposing) {
@@ -315,18 +327,31 @@ export function RoadmapSearch({
                   );
                 }
 
+                if (event.key === "Escape" && querySuggestions.length) {
+                  event.stopPropagation();
+                  setSuggestionsOpen(false);
+                  return;
+                }
+
                 if (event.key === "Enter") {
+                  if (querySuggestions.length) {
+                    event.preventDefault();
+                    setQuery(querySuggestions[0]);
+                    setSuggestionsOpen(false);
+                    return;
+                  }
                   event.preventDefault();
 
                   const result = visibleResults[selectedIndex];
 
                   if (result) {
-                    selectItem(result.item);
+                    selectItem(result);
                   }
                 }
               }}
             />
 
+            <button type="button" className="slb-search-syntax-toggle" aria-label="Search syntax help" aria-expanded={syntaxOpen} onClick={()=>setSyntaxOpen(value=>!value)}><CircleHelp size={15}/></button>
             {query && (
               <button
                 type="button"
@@ -353,6 +378,11 @@ export function RoadmapSearch({
             </Dialog.Close>
           </div>
 
+          {querySuggestions.length > 0 && <div className="slb-search-suggestions" role="list" aria-label="Search suggestions">{querySuggestions.slice(0,8).map(suggestion=><button type="button" key={suggestion} onClick={()=>{setQuery(suggestion);setSuggestionsOpen(false);inputRef.current?.focus();}}>{suggestion}</button>)}</div>}
+          {syntaxOpen && <div className="slb-search-syntax" aria-label="Search syntax"><strong>Search syntax</strong>{['type:asset','status:blocked','priority:p0','stage:"Gameplay Development"','"door system"','-status:completed','uses:AST-ACCESS-001','depends-on:SYS-DOOR-001'].map(example=><button type="button" key={example} onClick={()=>{setQuery(example);setSyntaxOpen(false);inputRef.current?.focus();}}><code>{example}</code></button>)}<small>Multiple words use AND. Qualifiers: type, status, priority, stage, version, category, acquisition, production-method, license, lifecycle, asset-version, family, uses, depends-on, related, is, has.</small></div>}
+          {queryData.errors.length > 0 && <p className="slb-search-query-error" role="status">{queryData.errors[0]}. Supported filters: type, status, priority, stage, version, category, acquisition, production-method, license, lifecycle, asset-version, family, uses, depends-on, related, is, has.</p>}
+          {onApplyFilters&&category==="all"&&queryData.parsed.filters.length>0&&queryData.parsed.terms.length===0&&queryData.errors.length===0&&!queryData.parsed.incomplete&&Boolean(convertibleFilters)&&<button type="button" className="slb-search-apply-filters" onClick={()=>{onApplyFilters(queryData.parsed.filters);onOpenChange(false);}}>Show on roadmap as filters</button>}
+
           <div className="slb-search-categories">
             {categories.map((entry) => (
               <button
@@ -366,7 +396,7 @@ export function RoadmapSearch({
                   inputRef.current?.focus();
                 }}
               >
-                {entry.label}
+                {entry.label}{query.trim() && <span className="slb-search-category-count">{queryData.counts.get(entry.id) ?? 0}</span>}
               </button>
             ))}
           </div>
@@ -428,7 +458,7 @@ export function RoadmapSearch({
                     setActiveIndex(index);
                   }}
                   onClick={() => {
-                    selectItem(item);
+                    selectItem(result);
                   }}
                 >
                   <div
@@ -451,6 +481,7 @@ export function RoadmapSearch({
                       <HighlightText text={result.path} query={query} />
                     </div>
 
+                    {result.matchLabel && result.matchLabel !== "Title" && <div className="slb-search-match-label">{result.matchLabel}{result.matchingFields.length > 1 ? ` · +${result.matchingFields.length - 1} sections` : ""}</div>}
                     {result.snippet && (
                       <div className="slb-search-snippet" lang="zh-CN">
                         <HighlightText text={result.snippet} query={query} />

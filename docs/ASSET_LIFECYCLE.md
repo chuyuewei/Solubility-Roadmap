@@ -1,6 +1,6 @@
 # Asset Lifecycle Records — R07.5 foundation
 
-This static, read-only layer adds optional lifecycle metadata to the existing unique `RoadmapItem` Asset. It does not create files, task nodes, a backend, or a second ownership/usage graph. All records are authored in TypeScript. The current production roadmap has no formal Asset nodes; examples remain isolated.
+This static, read-only layer adds optional lifecycle metadata to the existing unique `RoadmapItem` Asset. It does not create files, task nodes, a backend, or a second ownership/usage graph. All records are authored in TypeScript. The current source has 15 nodes with `type: "asset"`, but structured R07 lifecycle records are sparse; isolated examples remain test/documentation fixtures and are not promoted into project data.
 
 ## Authoritative records
 

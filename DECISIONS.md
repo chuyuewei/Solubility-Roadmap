@@ -113,9 +113,21 @@ Record material decisions with date, context, chosen direction, rationale and al
 - Rationale: Platform, price, acquisition or production completion cannot establish rights. Unknown data must stay unknown, and a static frontend cannot inspect external terms or private evidence.
 - Consequences: License verification and permission matrix are independent. Credits use explicit usage scope and adopted-source records; no review state changes Roadmap task status or progress. Sensitive evidence is retained outside frontend data. No automatic legal conclusions are presented.
 
+## D-014 — Global search is local, field-aware and source-derived
+- Date: 2026-12-20
+- Decision: Build a single derived search document per Roadmap node from explicit allowlisted fields. Keep normalized and original text, field labels and Inspector-tab targets. Do not stringify node objects or persist/transmit queries.
+- Decision: Keep external asset discovery separate from local Roadmap search. Prefer exact IDs and titles; plain terms use AND, explicit filters use typed source data, and unknown syntax must not broaden to all nodes.
+- Consequence: Bilingual terms are supported through Unicode normalization, Chinese substring matching and explicitly authored aliases; no remote translation, fuzzy matching, privacy-sensitive evidence indexing or legal conclusions. Search navigation uses the existing reveal path; section-level targeting remains future work.
+
 ## D-013 — Asset identity, reuse and lifecycle relations remain separate facts
 - Date: 2026-12-20
 - Decision: Keep one stable Roadmap Asset node; derive consumers from their references. Reusability is intent, not usage. Family/variant organization never alters structural hierarchy. Asset version history is separate from cross-asset replacement.
 - Decision: Replacement intent and consumer migration are independent. Migration progress uses an explicit stable source-controlled scope, and only explicitly validated items count as validated. No inferred scope means no percentage.
 - Decision: Impact is potential impact, not confirmed failure. Diagnostics and maintenance suggestions are read-only. Archived means historical record retention, not proof of safe deletion from a Roblox project.
 - Consequences: No business state in localStorage, no automatic task generation, reference mutation, license approval or status changes. Missing records remain missing/unknown.
+
+## D-015 — Advanced filters share structured search predicates
+- Date: 2026-12-20
+- Decision: represent temporary filters as typed `{key,value,negative}` conditions using R08.1's qualifier keys and node predicate; categorical multi-values use OR, different keys use AND, independent `is:`/`has:` predicates remain AND.
+- Decision: preview/facet/projection are derived from source RoadmapItems and relationship indexes only. Preserve real ancestors as context without cloning/mutating nodes. Capture one pre-filter UI snapshot and do not replace it on subsequent Apply operations.
+- Consequence: incomplete R07 diagnostics remain unavailable as facets rather than guessed. Full restoration/camera/browser testing and large-data performance remain tracked as pending verification; no business-data persistence or additional runtime dependency.

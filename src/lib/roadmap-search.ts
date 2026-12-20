@@ -1,331 +1,57 @@
-import { allItems, getAncestorIds, getRoadmapItem } from "@/lib/roadmap-index";
-
+import { allItems, getAncestorIds, getRoadmapItem, getSectionId, getDependentIds, getBusinessRelationsForNode } from "@/lib/roadmap-index";
 import { getNodeTypeLabel } from "@/lib/node-presentation";
-
 import { statusLabels } from "@/lib/progress";
-
+import { WORKFLOW_TEMPLATES, PRODUCTION_TOOLS } from "@/lib/asset-production";
+import { currentAssetVersion, resolveReplacements, resolveAssetUsage } from "@/lib/asset-lifecycle";
+import { safePublicUrl } from "@/lib/asset-provenance";
 import type { RoadmapItem, RoadmapType } from "@/types/roadmap";
-
-export type SearchCategory = "all" | RoadmapType;
-
-interface SearchField {
-  text: string;
-
-  normalized: string;
-
-  weight: number;
-}
-
-interface SearchDocument {
-  item: RoadmapItem;
-
-  path: string;
-
-  fields: SearchField[];
-
-  order: number;
-}
-
-export interface SearchResult {
-  item: RoadmapItem;
-
-  score: number;
-
-  path: string;
-
-  snippet?: string;
-}
-
-export function normalizeSearchText(value: string): string {
-  return value.normalize("NFKC").toLowerCase().trim().replace(/\s+/g, " ");
-}
-
-function createField(
-  value: string | undefined,
-
-  weight: number,
-): SearchField | null {
-  if (!value?.trim()) {
-    return null;
-  }
-
-  return {
-    text: value,
-
-    normalized: normalizeSearchText(value),
-
-    weight,
-  };
-}
-
-export function getNodePath(item: RoadmapItem): string {
-  const ancestors = getAncestorIds(item.id)
-    .map((id) => getRoadmapItem(id)?.title)
-    .filter((title): title is string => Boolean(title));
-
-  if (!ancestors.length) {
-    return getNodeTypeLabel(item);
-  }
-
-  return ancestors.join(" / ");
-}
-
-function createSearchDocument(
-  item: RoadmapItem,
-
-  order: number,
-): SearchDocument {
-  const path = getNodePath(item);
-
-  const fields = [
-    createField(item.id, 150),
-
-    createField(item.title, 130),
-
-    createField(item.version, 80),
-
-    createField(
-      item.keywords?.join(" "),
-
-      75,
-    ),
-
-    createField(path, 45),
-
-    createField(
-      getNodeTypeLabel(item),
-
-      40,
-    ),
-
-    createField(item.type, 40),
-
-    createField(
-      statusLabels[item.status],
-
-      40,
-    ),
-
-    createField(item.priority, 40),
-
-    createField(
-      item.description,
-
-      35,
-    ),
-
-    createField(
-      item.objectives?.join(" "),
-
-      30,
-    ),
-
-    createField(
-      item.requirements?.join(" "),
-
-      25,
-    ),
-
-    createField(
-      item.implementation?.join(" "),
-
-      20,
-    ),
-
-    createField(
-      item.acceptanceCriteria?.join(" "),
-
-      20,
-    ),
-
-    createField(
-      item.notes?.join(" "),
-
-      15,
-    ),
-
-    createField(
-      item.resources
-        ?.map((resource) =>
-          [resource.title, resource.description, resource.url]
-            .filter(Boolean)
-            .join(" "),
-        )
-        .join(" "),
-
-      15,
-    ),
-  ].filter((field): field is SearchField => field !== null);
-
-  return {
-    item,
-
-    path,
-
-    fields,
-
-    order,
-  };
-}
-
-const searchIndex = allItems.map(createSearchDocument);
-
-export function getSearchTokens(query: string): string[] {
-  return [...new Set(normalizeSearchText(query).split(" ").filter(Boolean))];
-}
-
-function createSnippet(
-  text: string,
-
-  tokens: string[],
-): string {
-  const normalized = text.toLowerCase();
-
-  const positions = tokens
-    .map((token) => normalized.indexOf(token))
-    .filter((position) => position >= 0);
-
-  const position = positions.length ? Math.min(...positions) : 0;
-
-  const start = Math.max(
-    0,
-
-    position - 24,
-  );
-
-  const end = Math.min(
-    text.length,
-
-    start + 95,
-  );
-
-  return [
-    start > 0 ? "…" : "",
-
-    text.slice(start, end),
-
-    end < text.length ? "…" : "",
-  ].join("");
-}
-
-export function searchRoadmap(
-  query: string,
-
-  category: SearchCategory = "all",
-): SearchResult[] {
-  const tokens = getSearchTokens(query);
-
-  const normalizedQuery = normalizeSearchText(query);
-
-  const results: (SearchResult & {
-    order: number;
-  })[] = [];
-
-  for (const document of searchIndex) {
-    const {
-      item,
-
-      fields,
-
-      path,
-
-      order,
-    } = document;
-
-    if (category !== "all" && item.type !== category) {
-      continue;
-    }
-
-    if (!tokens.length) {
-      results.push({
-        item,
-
-        path,
-
-        score: 0,
-
-        order,
-      });
-
-      continue;
-    }
-
-    let score = 0;
-
-    let matched = true;
-
-    let snippet: string | undefined;
-
-    for (const token of tokens) {
-      let bestScore = 0;
-
-      let bestField: SearchField | undefined;
-
-      for (const field of fields) {
-        const value = field.normalized;
-
-        if (!value.includes(token)) {
-          continue;
-        }
-
-        let fieldScore = field.weight;
-
-        if (value === token) {
-          fieldScore += 100;
-        } else if (value.startsWith(token)) {
-          fieldScore += 35;
-        }
-
-        if (fieldScore > bestScore) {
-          bestScore = fieldScore;
-
-          bestField = field;
-        }
-      }
-
-      if (!bestScore) {
-        matched = false;
-
-        break;
-      }
-
-      score += bestScore;
-
-      if (!snippet && bestField && bestField.weight <= 35) {
-        snippet = createSnippet(
-          bestField.text,
-
-          tokens,
-        );
-      }
-    }
-
-    if (!matched) {
-      continue;
-    }
-
-    if (normalizeSearchText(item.title) === normalizedQuery) {
-      score += 500;
-    }
-
-    if (normalizeSearchText(item.id) === normalizedQuery) {
-      score += 600;
-    }
-
-    results.push({
-      item,
-
-      path,
-
-      score,
-
-      snippet,
-
-      order,
-    });
-  }
-
-  results.sort((a, b) => b.score - a.score || a.order - b.order);
-
-  return results;
-}
+import { normalizeSearchText, parseSearchQuery, searchTextTerms, tokenizeSearchQuery, SEARCH_QUALIFIERS } from "@/lib/search-query";
+import type { SearchTerm, SearchFilter, ParsedSearchQuery } from "@/lib/search-query";
+export { normalizeSearchText, parseSearchQuery, SEARCH_QUALIFIERS } from "@/lib/search-query";
+export type { ParsedSearchQuery, SearchFilter, SearchTerm } from "@/lib/search-query";
+
+export type SearchCategory="all"|RoadmapType;
+type SearchTab="overview"|"tasks"|"resources"|"lifecycle"|"related";
+export interface SearchField { text:string; normalized:string; weight:number; label:string; tab:SearchTab; alias?:boolean }
+export interface SearchDocument { item:RoadmapItem; path:string; fields:SearchField[]; order:number }
+export interface SearchResult { item:RoadmapItem; score:number; path:string; snippet?:string; matchLabel?:string; matchingFields:string[]; targetTab:SearchTab }
+const typeValues:Record<string,RoadmapType>={project:"root",root:"root",stage:"stage",system:"system",task:"task",asset:"asset",milestone:"milestone",operations:"operations"};
+const statusValues:Record<string,string>={"not-started":"not_started",not_started:"not_started","in-progress":"in_progress",in_progress:"in_progress",review:"review",testing:"testing",completed:"completed",blocked:"blocked","on-hold":"on_hold",on_hold:"on_hold"};
+export function getNodePath(item:RoadmapItem):string{const ancestors=getAncestorIds(item.id).map(id=>getRoadmapItem(id)?.title).filter((title):title is string=>Boolean(title));return ancestors.length?ancestors.join(" / "):getNodeTypeLabel(item);}
+function flattenStrings(value:unknown):string[]{if(typeof value==="string")return [value];if(Array.isArray(value))return value.flatMap(flattenStrings);return [];}
+function add(fields:SearchField[],value:unknown,label:string,weight:number,tab:SearchTab,alias=false){for(const text of flattenStrings(value))if(text.trim())fields.push({text,normalized:normalizeSearchText(text),label,weight,tab,alias});}
+export function buildSearchDocument(item:RoadmapItem,order=0):SearchDocument{const fields:SearchField[]=[];const path=getNodePath(item);add(fields,item.id,"Node ID",180,"overview");add(fields,item.title,"Title",145,"overview");add(fields,item.shortTitle,"Short title",125,"overview");add(fields,item.searchAliases,"Alias",112,"overview",true);add(fields,item.keywords,"Keywords",82,"overview");add(fields,item.version,"Target game version",80,"overview");add(fields,path,"Roadmap path",28,"overview");add(fields,getNodeTypeLabel(item),"Node type",34,"overview");add(fields,item.type,"Node type",30,"overview");add(fields,statusLabels[item.status],"Status",26,"overview");add(fields,item.priority,"Priority",25,"overview");add(fields,item.description,"Description",48,"overview");add(fields,item.objectives,"Objectives",62,"overview");add(fields,item.requirements,"Requirements",56,"overview");add(fields,item.implementation,"Implementation",51,"overview");add(fields,item.acceptanceCriteria,"Acceptance criteria",46,"overview");add(fields,item.notes,"Notes",18,"overview");
+ for(const resource of item.resources??[]){add(fields,resource.title,"Resource title",67,"resources");add(fields,resource.description,"Resource description",36,"resources");try{const publicUrl=safePublicUrl(resource.url);if(publicUrl)add(fields,new URL(publicUrl).hostname,"Resource domain",18,"resources");}catch{/* unsafe/malformed URL is not search content */}}
+ const asset=item.asset;if(asset){add(fields,asset.category,"Asset category",80,"overview");add(fields,asset.subcategory,"Asset subcategory",65,"overview");add(fields,asset.tags,"Asset tags",64,"overview");add(fields,[asset.acquisitionMethod,asset.acquisition],"Acquisition",25,"overview");add(fields,asset.price?.status,"Pricing label",18,"overview");add(fields,asset.productionMethod,"Production method",36,"overview");add(fields,asset.reusability,"Reusability",35,"lifecycle");add(fields,asset.lifecycle,"Asset lifecycle",35,"lifecycle");add(fields,asset.assetVersion,"Legacy/current asset version",55,"lifecycle");add(fields,asset.targetPlatform,"Target platform",38,"overview");add(fields,asset.keywordGroups?.map(group=>[group.label,group.keywords]),"Asset discovery keywords",74,"resources");const tech=asset.technical; if(tech){add(fields,[tech.productionTool,tech.sourceFormat,tech.exportFormat,tech.targetPlatform,tech.textureResolution,tech.dimensions,tech.scale,tech.pivot,tech.collision,tech.optimization,tech.lod,tech.rigCompatibility,tech.duration,tech.sampleRate,tech.channels,tech.resolution,tech.format,tech.maps,tech.notes],"Technical specifications",50,"tasks");}add(fields,[asset.specifications?.triangleBudget,asset.specifications?.textureResolution,asset.specifications?.collision,asset.specifications?.pivot,asset.specifications?.notes].filter(value=>value!==undefined).map(String),"Technical specifications",44,"tasks");add(fields,asset.productionSteps,"Production steps",42,"tasks");add(fields,asset.integration,"Integration",45,"tasks");add(fields,asset.maintenance,"Maintenance",35,"lifecycle");add(fields,asset.production?.workflowLabel,"Production workflow",48,"tasks");add(fields,asset.production?.workflowId,"Production workflow ID",22,"tasks");for(const phase of asset.production?.phases??[]){add(fields,phase.title,"Production phase",52,"tasks");add(fields,phase.description,"Production phase guidance",38,"tasks");}for(const toolRef of asset.production?.productionTools??[]){const tool=PRODUCTION_TOOLS.find(candidate=>candidate.id===toolRef.toolId);add(fields,tool?.name??toolRef.toolId,"Production tool",60,"tasks");add(fields,toolRef.role,"Production tool role",32,"tasks");}for(const metric of asset.production?.metrics??[])add(fields,[metric.label,metric.unit,metric.notes],"Technical metric",40,"tasks");for(const deliverable of asset.production?.deliverables??[])add(fields,[deliverable.title,deliverable.expectedFormat,deliverable.description],"Deliverable",42,"tasks");for(const value of [asset.production?.importRequirements,asset.production?.integrationRequirements,asset.production?.testingNotes,asset.production?.acceptanceCriteria,asset.production?.notes])add(fields,value,"Production requirements",42,"tasks");
+ add(fields,[asset.sourceName,asset.sourcePlatform,asset.author,asset.externalAssetId,asset.license?.name],"Legacy source record",30,"resources");add(fields,asset.productionTools,"Production tools",52,"tasks");add(fields,asset.importFormats,"Import formats",40,"tasks");for(const source of asset.sources??[]){if(source.adopted===false||source.role==="candidate")continue;add(fields,[source.name,source.author,source.authors,source.creator,source.publisher,source.platform,source.externalId,source.originalVersion,source.licenseName,source.restrictions,source.attribution],"Source & license",38,"resources");}
+ for(const license of asset.provenance?.licenses??[])add(fields,[license.name,license.identifier,license.family,license.version,license.permissions&&Object.entries(license.permissions).flatMap(([key,permission])=>[key,permission?.status,permission?.conditions])],"License record",48,"resources");for(const component of asset.provenance?.components??[])add(fields,component.name,"Asset component",42,"resources");for(const attribution of asset.provenance?.attribution??[])if(attribution.status==="reviewed")add(fields,[attribution.workTitle,attribution.authors,attribution.exactText,attribution.modificationStatement,attribution.notices,attribution.copyrightNotice],"Reviewed attribution",40,"resources");for(const modification of asset.provenance?.modifications??[])add(fields,[modification.title,modification.description],"Source modification",38,"resources");
+ const data=asset.lifecycleData;if(data){const family=data.family;add(fields,[family?.title,family?.id,family?.descriptionZh,family?.guidelines,family?.compatibilityNotes],"Asset family",48,"lifecycle");for(const memberTitle of familyMembersById.get(family?.id??"")??[])add(fields,memberTitle,"Family member",25,"lifecycle");const version=currentAssetVersion(data);add(fields,version?.version,"Current asset version",96,"lifecycle");add(fields,data.versions?.flatMap(entry=>[entry.version,entry.title,entry.summary,entry.details,entry.technicalChanges,entry.visualChanges,entry.functionalChanges]),"Version history",42,"lifecycle");add(fields,data.reuseGuidelines,"Reuse guidelines",37,"lifecycle");add(fields,data.knownLimitations,"Known limitations",38,"lifecycle");add(fields,data.maintenancePolicies?.flatMap(policy=>[policy.purpose,policy.triggers,policy.checks,policy.notes]),"Maintenance policy",36,"lifecycle");add(fields,data.maintenanceHistory?.flatMap(record=>[record.title,record.summary,record.findings,record.outstandingIssues]),"Maintenance history",35,"lifecycle");add(fields,[data.deprecatedReason,data.placeholderPurpose],"Lifecycle notes",34,"lifecycle");for(const replacement of replacementByAsset.get(item.id)??[]){const otherId=replacement.originalAssetId===item.id?replacement.targetAssetId:replacement.originalAssetId;add(fields,getRoadmapItem(otherId)?.title,"Replacement asset",45,"lifecycle");add(fields,replacement.reason,"Replacement reason",38,"lifecycle");}if(data.variantOf)add(fields,getRoadmapItem(data.variantOf)?.title,"Base asset",42,"lifecycle");for(const variantTitle of variantTitlesByBase.get(item.id)??[])add(fields,variantTitle,"Asset variant",40,"lifecycle");}}
+ for(const relation of getBusinessRelationsForNode(item.id)){if(relation.type==="related"||relation.type==="integration"||relation.type==="asset"||relation.type==="required"||relation.type==="recommended"||relation.type==="replacement"){const otherId=relation.source===item.id?relation.target:relation.source;add(fields,getRoadmapItem(otherId)?.title,`Related ${relation.type}`,18,"related");}}
+ return {item,path,fields,order};}
+const replacementRecords=resolveReplacements(allItems);
+const assetUsageById=resolveAssetUsage(allItems);
+const activeAssetIdsByConsumer=new Map<string,Set<string>>();
+for(const [assetId,usages] of assetUsageById)for(const usage of usages)if(usage.state!=="removed"){const ids=activeAssetIdsByConsumer.get(usage.consumer.id)??new Set<string>();ids.add(assetId);activeAssetIdsByConsumer.set(usage.consumer.id,ids);}
+const familyMembersById=new Map<string,string[]>(),variantTitlesByBase=new Map<string,string[]>(),replacementByAsset=new Map<string,ReturnType<typeof resolveReplacements>>();
+for(const member of allItems){const familyId=member.type==="asset"?member.asset?.lifecycleData?.family?.id:undefined;if(familyId){const entries=familyMembersById.get(familyId)??[];entries.push(member.title);familyMembersById.set(familyId,entries);}const baseId=member.type==="asset"?member.asset?.lifecycleData?.variantOf:undefined;if(baseId){const entries=variantTitlesByBase.get(baseId)??[];entries.push(member.title);variantTitlesByBase.set(baseId,entries);}}
+for(const record of replacementRecords)for(const id of new Set([record.originalAssetId,record.targetAssetId])){const entries=replacementByAsset.get(id)??[];entries.push(record);replacementByAsset.set(id,entries);}
+export const searchDocuments:readonly SearchDocument[]=allItems.map(buildSearchDocument);
+const documentById=new Map(searchDocuments.map(document=>[document.item.id,document]));
+const searchOrderById=new Map(searchDocuments.map((document,index)=>[document.item.id,index]));
+export const getSearchTokens=searchTextTerms;
+function fieldSnippet(field:SearchField,terms:SearchTerm[]):string{const term=terms.find(entry=>field.normalized.includes(entry.value));if(!term)return field.text.length>100?`${field.text.slice(0,96)}…`:field.text;const at=field.normalized.indexOf(term.value);const start=Math.max(0,at-38);const end=Math.min(field.text.length,start+118);return `${start?"…":""}${field.text.slice(start,end)}${end<field.text.length?"…":""}`;}
+const norm=(value:string)=>normalizeSearchText(value).replace(/_/g,"-");
+function applicableLicenses(item:RoadmapItem){const asset=item.asset;if(!asset)return [];const usableSourceIds=new Set((asset.sources??[]).filter(source=>source.adopted!==false&&source.role!=="candidate").map(source=>source.id).filter((id):id is string=>Boolean(id)));const usableComponentIds=new Set((asset.provenance?.components??[]).filter(component=>component.role==="adopted"||component.role==="embedded").map(component=>component.id));return (asset.provenance?.licenses??[]).filter(license=>license.sourceIds.some(id=>usableSourceIds.has(id))||(license.componentIds??[]).some(id=>usableComponentIds.has(id)));}
+function hasMissingLicense(item:RoadmapItem){const asset=item.asset;if(!asset)return false;const licenses=asset.provenance?.licenses??[];const missingSource=(asset.sources??[]).filter(source=>source.adopted!==false&&source.role!=="candidate"&&(source.adopted===true||source.role==="original"||source.role==="acquired")).some(source=>!licenses.some(license=>source.id&&license.sourceIds.includes(source.id)));const missingComponent=(asset.provenance?.components??[]).filter(component=>component.role==="adopted"||component.role==="embedded").some(component=>!licenses.some(license=>license.componentIds?.includes(component.id)));return missingSource||missingComponent;}
+function matchesFilter(doc:SearchDocument,filter:SearchFilter):boolean{const {item}=doc;const value=norm(filter.value);let matched=false;switch(filter.key){case"type":matched=typeValues[value]===item.type;break;case"status":matched=statusValues[value]===item.status;break;case"priority":matched=value==="unassigned"?!item.priority:item.priority?.toLowerCase()===value;break;case"stage":{const stage=getRoadmapItem(getSectionId(item.id));const short=value.replace(/^0+/,"");matched=value==="unassigned"?item.type==="milestone":getSectionId(item.id)===filter.value||getSectionId(item.id).toLowerCase()===value||Boolean(stage&&([stage.id,stage.title].some(candidate=>norm(candidate)===value)||stage.id.match(/(\d+)$/)?.[1]===short));break;}case"version":matched=value==="unassigned"?!item.version:norm(item.version??"")===value;break;case"id":matched=norm(item.id)===value;break;case"category":matched=item.type==="asset"&&(value==="unassigned"?!item.asset?.category:norm(item.asset?.category??"")===value);break;case"acquisition":matched=item.type==="asset"&&(value==="unassigned"?!item.asset?.acquisitionMethod&&!item.asset?.acquisition?.length:[item.asset?.acquisitionMethod,...(item.asset?.acquisition??[])].some(entry=>norm(entry??"")===value));break;case"production-method":matched=item.type==="asset"&&(value==="unassigned"?!item.asset?.productionMethod:norm(item.asset?.productionMethod??"")===value);break;case"license":if(item.type==="asset"){const active=applicableLicenses(item);matched=value==="missing"?hasMissingLicense(item):value==="verified"?active.length>0&&active.every(license=>license.verification==="verified"):value==="unverified"?active.some(license=>license.verification==="unverified"):value==="pending"?active.some(license=>license.verification==="pending_review"):active.some(license=>norm(license.verification)===value);}break;case"lifecycle":matched=item.type==="asset"&&(value==="unassigned"?!item.asset?.lifecycle:norm(item.asset?.lifecycle??"")===value);break;case"asset-version":matched=item.type==="asset"&&(value==="unassigned"?!currentAssetVersion(item.asset?.lifecycleData)?.version&&!item.asset?.assetVersion:norm(currentAssetVersion(item.asset?.lifecycleData)?.version??item.asset?.assetVersion??"")===value);break;case"family":matched=item.type==="asset"&&(value==="unassigned"?!item.asset?.lifecycleData?.family:(norm(item.asset?.lifecycleData?.family?.id??"")===value||norm(item.asset?.lifecycleData?.family?.title??"")===value));break;case"uses":matched=activeAssetIdsByConsumer.get(item.id)?.has(filter.value)??false;break;case"depends-on":matched=getDependentIds(filter.value).includes(item.id);break;case"related":matched=getBusinessRelationsForNode(item.id).some(relation=>relation.type==="related"&&(relation.source===filter.value||relation.target===filter.value));break;case"is":matched=value==="placeholder"?item.type==="asset"&&(item.asset?.placeholder===true||item.asset?.lifecycleData?.placeholderState==="placeholder"):value==="shared"?item.type==="asset"&&new Set((assetUsageById.get(item.id)??[]).filter(usage=>usage.state!=="removed").map(usage=>usage.consumer.id)).size>=2:value==="reusable"?item.type==="asset"&&["reusable","modular"].includes(item.asset?.reusability??""):value==="deprecated"?item.asset?.lifecycle==="deprecated":value==="archived"?item.asset?.lifecycle==="archived":false;break;case"has":matched=value==="resources"?Boolean(item.resources?.length):value==="dependencies"?Boolean(item.dependencies?.length||item.recommendedDependencies?.length):value==="required-dependencies"?Boolean(item.dependencies?.length):value==="recommended-dependencies"?Boolean(item.recommendedDependencies?.length):value==="dependents"?Boolean(getDependentIds(item.id).length):value==="related"?getBusinessRelationsForNode(item.id).some(relation=>relation.type==="related"):value==="integrations"?getBusinessRelationsForNode(item.id).some(relation=>relation.type==="integration"):value==="milestone-membership"?getBusinessRelationsForNode(item.id).some(relation=>relation.type==="milestoneScope"):value==="assets"?Boolean(activeAssetIdsByConsumer.get(item.id)?.size):value==="children"?Boolean(item.children?.length):value==="replacement"&&item.type==="asset"?(replacementByAsset.get(item.id)?.length??0)>0:false;break;}return filter.negative?!matched:matched;}
+export const OR_FILTERS=new Set(["type","status","priority","stage","version","id","category","acquisition","production-method","license","lifecycle","asset-version","family"]);
+function matchesFilters(doc:SearchDocument,filters:SearchFilter[]){const positive=new Map<string,SearchFilter[]>();for(const filter of filters){if(filter.negative){if(matchesFilter(doc,{...filter,negative:false}))return false;continue;}const values=positive.get(filter.key)??[];values.push(filter);positive.set(filter.key,values);}for(const [key,values] of positive){if(OR_FILTERS.has(key)){if(!values.some(filter=>matchesFilter(doc,filter)))return false;}else if(!values.every(filter=>matchesFilter(doc,filter)))return false;}return true;}
+export function matchesStructuredFilters(item:RoadmapItem,filters:readonly SearchFilter[]):boolean{const document=documentById.get(item.id)??buildSearchDocument(item);return matchesFilters(document,[...filters]);}
+export interface SearchOptions{documents?:readonly SearchDocument[]}
+export interface SearchResponse{results:SearchResult[];parsed:ParsedSearchQuery;errors:string[];counts:Map<SearchCategory,number>}
+function scoreDocument(doc:SearchDocument,parsed:ParsedSearchQuery):SearchResult|null{const positive=parsed.terms.filter(term=>!term.negative),negative=parsed.terms.filter(term=>term.negative);const matching=doc.fields.filter(field=>positive.some(term=>field.normalized.includes(term.value)));if(negative.some(term=>doc.fields.some(field=>field.normalized.includes(term.value))))return null;if(positive.some(term=>!doc.fields.some(field=>field.normalized.includes(term.value))))return null;let score=0;const bestByTerm:SearchField[]=[];for(const term of positive){const matched=doc.fields.filter(field=>field.normalized.includes(term.value)).sort((a,b)=>{const exactA=a.normalized===term.value?1000:0,exactB=b.normalized===term.value?1000:0;return (b.weight+exactB)-(a.weight+exactA);})[0];if(!matched)return null;bestByTerm.push(matched);score+=matched.weight+(matched.normalized===term.value?220:matched.normalized.startsWith(term.value)?80:0)+(matched.alias?8:0);}const q=positive.map(term=>term.value).join(" ");if(q&&norm(doc.item.id)===norm(q))score+=1200;if(q&&norm(doc.item.title)===norm(q))score+=1000;if(q&&norm(doc.item.title).startsWith(norm(q)))score+=280;const best=bestByTerm.sort((a,b)=>b.weight-a.weight)[0];const snippetField=bestByTerm.find(field=>field.weight<100)??best;return {item:doc.item,path:doc.path,score,snippet:snippetField?fieldSnippet(snippetField,positive):undefined,matchLabel:best?.label,matchingFields:[...new Set(matching.map(field=>field.label))],targetTab:best?.tab??"overview"};}
+export function searchRoadmapDetailed(query:string,category:SearchCategory="all",options:SearchOptions={}):SearchResponse{const parsed=parseSearchQuery(query);if(parsed.errors.length||parsed.incomplete){const counts=new Map<SearchCategory,number>([["all",0],...["root","stage","system","task","asset","milestone","operations"].map(type=>[type as RoadmapType,0] as [SearchCategory,number])]);return {results:[],parsed,errors:parsed.errors,counts};}const matches:SearchResult[]=[];for(const doc of options.documents??searchDocuments){if(!matchesFilters(doc,parsed.filters))continue;const result=scoreDocument(doc,parsed);if(result)matches.push(result);}const orderById=options.documents?new Map(options.documents.map(doc=>[doc.item.id,doc.order])):searchOrderById;matches.sort((a,b)=>b.score-a.score||(orderById.get(a.item.id)??0)-(orderById.get(b.item.id)??0)||a.item.id.localeCompare(b.item.id));const counts=new Map<SearchCategory,number>([["all",matches.length]]);for(const type of ["root","stage","system","task","asset","milestone","operations"] as RoadmapType[])counts.set(type,matches.filter(result=>result.item.type===type).length);return {results:category==="all"?matches:matches.filter(result=>result.item.type===category),parsed,errors:parsed.errors,counts};}
+export function searchRoadmap(query:string,category:SearchCategory="all"):SearchResult[]{return searchRoadmapDetailed(query,category).results;}
+export function getSearchSuggestions(query:string):string[]{const parsed=parseSearchQuery(query);if(parsed.incomplete){const key=parsed.incomplete;const suggestions=key==="type"?Object.keys(typeValues):key==="status"?Object.keys(statusValues):key==="priority"?["p0","p1","p2","p3","unassigned"]:key==="stage"?[...new Set([...allItems.filter(item=>item.type==="stage").map(item=>item.id),"unassigned"])]:key==="version"?[...new Set(allItems.map(item=>item.version).filter(Boolean) as string[])]:key==="category"?[...new Set(allItems.filter(item=>item.type==="asset").map(item=>item.asset?.category).filter(Boolean) as string[])]:key==="acquisition"?["custom","external","commission","reuse","existing_project","other"]:key==="production-method"?[...new Set(allItems.map(item=>item.asset?.productionMethod).filter(Boolean) as string[])]:key==="license"?["unverified","pending","verified","restricted","rejected","missing"]:key==="lifecycle"?["planned","research","sourcing","in_production","acquired","imported","integrated","validated","deprecated","replaced","archived"]:key==="asset-version"?[...new Set(allItems.filter(item=>item.type==="asset").map(item=>currentAssetVersion(item.asset?.lifecycleData)?.version??item.asset?.assetVersion).filter(Boolean) as string[])]:key==="family"?[...new Set(allItems.map(item=>item.asset?.lifecycleData?.family?.title).filter(Boolean) as string[])]:key==="uses"?allItems.filter(item=>item.type==="asset").map(item=>item.id):key==="depends-on"||key==="related"?allItems.map(item=>item.id):key==="is"?["placeholder","shared","reusable","deprecated","archived"]:key==="has"?["resources","dependencies","assets","children","replacement"]:[];return suggestions.slice(0,12).map(value=>`${key}:${value}`);}const last=tokenizeSearchQuery(query).at(-1)??"";if(last&&!last.includes(":")){const term=last.toLowerCase();return SEARCH_QUALIFIERS.filter(key=>key.startsWith(term)).slice(0,8).map(key=>`${key}:`);}return [];}
+export const WORKFLOW_SEARCH_TEMPLATES=WORKFLOW_TEMPLATES;
+export function resolveSearchDocument(id:string){return documentById.get(id);}

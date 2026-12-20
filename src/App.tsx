@@ -46,6 +46,7 @@ import {
   filterRoadmap,
   type RoadmapFilters,
 } from "@/lib/roadmap-filters";
+import { convertSearchFilters } from "@/lib/filter-engine";
 
 import type { RoadmapItem } from "@/types/roadmap";
 import { DEFAULT_CONNECTION_SETTINGS, type ConnectionSettings } from "@/lib/relationship-index";
@@ -60,6 +61,7 @@ interface FocusRequest {
   id: string;
   key: number;
 }
+interface FilterViewSnapshot { expanded:string[]; stagesOnly:boolean; selectedId:string|null; active:string; inspectorTab:InspectorTab; viewport:FlowViewport }
 
 interface FocusSnapshot {
   focusRootId: string | null;
@@ -114,6 +116,8 @@ export default function App() {
 
   const [selected, setSelected] = useState<RoadmapItem | null>(null);
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>("overview");
+  const [searchNavigationTarget, setSearchNavigationTarget] = useState<{nodeId:string;tab:InspectorTab;key:number}|null>(null);
+  const searchNavigationKey = useRef(0);
 
   const [active, setActive] = useState(rootItem.id);
 
@@ -126,17 +130,17 @@ export default function App() {
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   const [filters, setFilters] = useState<RoadmapFilters>(createEmptyFilters);
+  const [focusRootId, setFocusRootId] = useState<string | null>(null);
 
   const filterResult = useMemo(
-    () => filterRoadmap(filters),
+    () => filterRoadmap(filters, focusRootId ?? undefined),
 
-    [filters],
+    [filters, focusRootId],
   );
 
   const [stagesOnly, setStagesOnly] = useState(false);
 
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
-  const [focusRootId, setFocusRootId] = useState<string | null>(null);
   const [, setFocusHistory] = useState<FocusSnapshot[]>([]);
   const focusHistoryRef = useRef<FocusSnapshot[]>([]);
   const [suspendedFocus, setSuspendedFocus] = useState<FocusSnapshot | null>(null);
@@ -145,6 +149,7 @@ export default function App() {
   const [restoreViewport, setRestoreViewport] = useState<{ key: number; viewport: FlowViewport } | null>(null);
 
   const previousExpanded = useRef<Set<string> | null>(null);
+  const previousFilterView = useRef<FilterViewSnapshot|null>(null);
 
   const [focus, setFocus] = useState<FocusRequest>({
     id: rootItem.id,
@@ -220,6 +225,7 @@ export default function App() {
     setInspectorTab(snapshot.inspectorTab);
     setActive(getRoadmapItem(snapshot.active) ? snapshot.active : rootItem.id);
     previousExpanded.current = snapshot.previousExpanded ? new Set(snapshot.previousExpanded) : null;
+    previousFilterView.current = null;
     focusViewportRef.current = snapshot.viewport;
     restoreSequence.current += 1;
     setRestoreViewport({ key: restoreSequence.current, viewport: snapshot.viewport });
@@ -240,6 +246,7 @@ export default function App() {
     if (filterResult.active && !filterResult.visibleIds.has(item.id)) {
       setFilters(createEmptyFilters());
       previousExpanded.current = null;
+      previousFilterView.current = null;
     }
     setStagesOnly(false);
     setFocusRootId(item.id);
@@ -299,8 +306,8 @@ export default function App() {
 
       if (outsideFilter) {
         setFilters(createEmptyFilters());
-
         previousExpanded.current = null;
+        previousFilterView.current = null;
       }
 
       setStagesOnly(false);
@@ -385,6 +392,7 @@ export default function App() {
       const restored = previousExpanded.current;
       if (restored) setExpanded(new Set(restored));
       previousExpanded.current = null;
+      previousFilterView.current = null;
     }
     clearNavigation();
     requestFocus(rootItem.id);
@@ -400,41 +408,45 @@ export default function App() {
 
   const applyFilters = useCallback(
     (nextFilters: RoadmapFilters) => {
-      const nextResult = filterRoadmap(nextFilters);
+      const nextResult = filterRoadmap(nextFilters, focusRootId ?? undefined);
+      const restoreSnapshot = nextResult.active ? null : previousFilterView.current;
 
       if (nextResult.active && !filterResult.active) {
         previousExpanded.current = new Set(expanded);
+        previousFilterView.current = {expanded:[...expanded],stagesOnly,selectedId:selected?.id??null,active,inspectorTab,viewport:focusViewportRef.current};
       }
 
       if (nextResult.active) {
         setExpanded(new Set(nextResult.expandedIds));
       } else {
+        const snapshot=previousFilterView.current;
         const restored = previousExpanded.current;
-
-        if (restored) {
-          setExpanded(new Set(restored));
-        }
-
+        if(snapshot){
+          setExpanded(new Set(snapshot.expanded.filter(id=>getRoadmapItem(id))));
+          setStagesOnly(snapshot.stagesOnly);
+          setSelected(snapshot.selectedId?getRoadmapItem(snapshot.selectedId)??null:null);
+          setActive(getRoadmapItem(snapshot.active)?snapshot.active:focusRootId??rootItem.id);
+          setInspectorTab(snapshot.inspectorTab);
+          focusViewportRef.current=snapshot.viewport;
+          restoreSequence.current+=1;
+          setRestoreViewport({key:restoreSequence.current,viewport:snapshot.viewport});
+        }else if (restored) setExpanded(new Set(restored));
         previousExpanded.current = null;
+        previousFilterView.current=null;
       }
 
       setFilters(nextFilters);
 
-      setStagesOnly(false);
-
-      setSelected(null);
-
-      setActive(rootItem.id);
+      if(nextResult.active){setStagesOnly(false);setSelected(null);setActive(focusRootId??rootItem.id);}
 
       setFiltersOpen(false);
 
       clearNavigation();
 
-      requestFocus(
-        nextResult.active && nextResult.count > 0 ? "__FIT__" : rootItem.id,
-      );
+      if(nextResult.active)requestFocus(nextResult.count>0?"__FIT__":focusRootId??rootItem.id);
+      else if(!restoreSnapshot)requestFocus(focusRootId??rootItem.id);
     },
-    [expanded, filterResult.active, clearNavigation, requestFocus],
+    [expanded, filterResult.active, clearNavigation, requestFocus, focusRootId],
   );
 
   const selectVisibleParent = useCallback(
@@ -776,6 +788,10 @@ export default function App() {
             onFullscreen={toggleFullscreen}
             onHelp={openHelp}
             onRoadmapRoot={goToRoadmapRoot}
+            canGoBack={canGoBack}
+            canGoForward={canGoForward}
+            onBack={goBack}
+            onForward={goForward}
           />
 
           <main className="workspace">
@@ -848,6 +864,7 @@ export default function App() {
                 canGoForward={canGoForward}
                 initialTab={inspectorTab}
                 onTabChange={setInspectorTab}
+                searchTarget={searchNavigationTarget}
               />
             )}
           </main>
@@ -857,7 +874,8 @@ export default function App() {
           <RoadmapSearch
             open={searchOpen}
             onOpenChange={setSearchOpen}
-            onSelect={navigateToNode}
+            onSelect={(item, targetTab) => { if (targetTab) { setInspectorTab(targetTab); setSearchNavigationTarget({nodeId:item.id,tab:targetTab,key:++searchNavigationKey.current}); } navigateToNode(item); }}
+            onApplyFilters={(conditions) => { const next=convertSearchFilters(conditions); if(next)applyFilters(next); setSearchOpen(false); }}
             recentItems={recentItems}
             onClearRecent={clearRecent}
           />
