@@ -15,6 +15,8 @@
     "test:progress-engine": "node --experimental-strip-types --experimental-loader ./tests/search-alias-loader.mjs --test tests/progress-engine.test.mjs",
     "test:readiness": "node --experimental-strip-types --experimental-loader ./tests/search-alias-loader.mjs --test tests/readiness.test.mjs",
     "test:project-health": "node --experimental-strip-types --experimental-loader ./tests/search-alias-loader.mjs --test tests/project-health.test.mjs",
+    "test:stress-dataset": "node --experimental-strip-types --experimental-loader ./tests/search-alias-loader.mjs --test tests/stress-dataset.test.mjs",
+    "benchmark:engines": "node --experimental-strip-types --experimental-loader ./tests/search-alias-loader.mjs benchmarks/run.ts",
     "test:asset-production": "node --experimental-strip-types --experimental-loader ./tests/search-alias-loader.mjs --test tests/asset-production.test.mjs",
     "test:search": "node --experimental-strip-types --experimental-loader ./tests/search-alias-loader.mjs --test tests/roadmap-search.test.mjs tests/roadmap-search.integration.mjs tests/filter-engine.integration.mjs",
     "preview": "vite preview"

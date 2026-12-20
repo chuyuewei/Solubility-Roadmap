@@ -144,3 +144,9 @@ Record material decisions with date, context, chosen direction, rationale and al
 - Decision: Preserve `RoadmapItem.dependencies` as the only hard Required dependency source; Recommended, related, integration, asset references, structural ownership and milestone membership do not become blockers. Readiness uses R09.1 actionable unique work IDs and keeps authored status unchanged.
 - Decision: Aggregate prerequisite completion is evaluated from its non-empty unique actionable structural leaves. Empty/unsupported targets and invalid dependencies do not silently pass. Dependency inheritance and parent execution propagation require explicit `dependencyScope: "descendants"` / `executionPolicy: "descendants"`; defaults are self-only.
 - Consequence: Search, filtering, Inspector, Overview and Asset Production should read the shared selector. Current implementation is partial; no automatic task/status mutation, external reasoning service, or inferred dependency is allowed.
+
+## D-017 — R10.1 establishes measurements before performance refactoring
+- Date: 2026-12-20
+- Decision: Stress datasets use deterministic `BENCH-` IDs, exact target counts, fixed seed, actual `RoadmapItem` types, and remain isolated under `benchmarks/` and `tests/`.
+- Decision: Record Node pure-data algorithms separately from browser startup/render/FPS/DOM/heap. A synthetic fallback-cache measurement must not be presented as production warmed-cache latency.
+- Consequence: No React Flow/layout rewrite or speculative memoization in R10.1. Browser profiling is pending because the execution environment has no browser automation executable/package. Follow-up R10.2/R10.3 work must capture browser evidence and compare against the preserved R10.1 JSON baseline.

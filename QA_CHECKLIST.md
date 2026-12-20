@@ -241,3 +241,9 @@ Status vocabulary: **Implemented** = code appears present; **Verified** = check 
 - [x] Isolated preflight verifies duplicate IDs preserve both structural paths; malformed IDs/titles/status and child structure are diagnosable; health issue IDs/order are deterministic.
 - [x] Health adapter verifies current formal required-target errors and deterministic report formatting; provenance, lifecycle, production, and technical metric diagnostics are adapted from existing selectors.
 - [ ] Full per-category fixture matrix, exact in-Inspector tab/section/record navigation, issue history restoration, browser interaction, screenshots, and responsive/accessibility matrix remain pending.
+
+## R10.1 baseline checks (partial)
+- [x] Stress generator deterministic exact counts; mixed 2000 fixture includes real nested RoadmapItem structure, 8-level branch, assets, source/license metadata, production task children, requirements and fixed milestone task scopes.
+- [x] Tests validate unique IDs, references, acyclic valid profile, high fan-out, shared-asset consumer load, deep/wide/unbalanced profiles, finite layout coordinates and isolated invalid references.
+- [x] Pure data benchmarks recorded 100–2000 (5 runs each) and 3000/5000 (1 run each), fixed seed 202601; bundle inspected for accidental stress fixture inclusion.
+- [ ] Browser / React Profiler / FPS / mount counts / memory / viewport matrix / screenshots — Pending Verification (browser unavailable). Lint script is not configured.

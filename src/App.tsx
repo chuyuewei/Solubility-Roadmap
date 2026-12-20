@@ -151,6 +151,9 @@ export default function App() {
   const focusHistoryRef = useRef<FocusSnapshot[]>([]);
   const [suspendedFocus, setSuspendedFocus] = useState<FocusSnapshot | null>(null);
   const focusViewportRef = useRef<FlowViewport>({ x: 0, y: 0, zoom: projectConfig.roadmap.defaultZoom });
+  const handleViewportChange = useCallback((viewport: FlowViewport) => {
+    focusViewportRef.current = viewport;
+  }, []);
   const restoreSequence = useRef(0);
   const [restoreViewport, setRestoreViewport] = useState<{ key: number; viewport: FlowViewport } | null>(null);
   const [restoreInspector, setRestoreInspector] = useState<{key:number;nodeId:string;scrollTop:number}|null>(null);
@@ -884,7 +887,7 @@ export default function App() {
               onReturnFocus={returnToSuspendedFocus}
               onExpansionPreset={applyExpansionPreset}
               onBranchOperation={operateBranch}
-              onViewportChange={(viewport) => { focusViewportRef.current = viewport; }}
+              onViewportChange={handleViewportChange}
               onInspect={inspectNode}
               onGrid={toggleGrid}
               onMinimap={toggleMinimap}
