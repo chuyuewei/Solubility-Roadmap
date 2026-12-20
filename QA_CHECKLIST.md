@@ -191,7 +191,7 @@ Status vocabulary: **Implemented** = code appears present; **Verified** = check 
 ## R07.4 — Asset provenance and third-party review
 - [x] Existing old Asset source fields remain optional/compatible; no source records or fictional licenses inserted into production data.
 - [x] Provenance tests — 6/6 passed (Node test run).
-- [ ] Browser verification for Sources, Overview, Production warnings, Credits dialog, keyboard/focus, clipboard and responsive layouts — Pending Verification (no real Asset nodes exist in current data).
+- [ ] Browser verification for Sources, Overview, Production warnings, Credits dialog, keyboard/focus, clipboard and responsive layouts — Pending Verification (15 Asset-typed nodes exist, but structured Asset records are sparse).
 - [ ] External source/license URLs and legal facts — Not verified; no external platform checks performed.
 
 ## R07.5 — Asset reuse, replacement and maintenance
@@ -200,3 +200,20 @@ Status vocabulary: **Implemented** = code appears present; **Verified** = check 
 - [ ] Full family/variant edge cases, all migration conflict cases, retirement and source-license interactions — Pending Verification / partial implementation.
 - [ ] Lifecycle Inspector browser navigation, five-tab fit, narrow/mobile, keyboard/focus, actual Asset rendering and cross-tab back/forward restoration — Pending Verification.
 - [ ] R04.3 Relationship Explorer: not present in inspected source; not added in R07.5.
+
+## R08.1 — Advanced global search (partial foundation)
+- [x] Pure query tests cover NFKC/full-width/dash normalization, punctuation retention, quoted phrase/qualifier tokenizer, AND/negative token handling, malformed/incomplete qualifiers — Verified: 5 tests.
+- [x] Real-roadmap and isolated-fixture integration tests cover Chinese/English implementation search, exact ID priority, type/status/stage filters, alias field indexing, one-result-per-node, target tabs, and invalid/incomplete query behavior — Verified: 6 tests.
+- [x] Base `tests/*.test.mjs` run — 64/64 passed; separate search command — 11/11 passed; layout 14/14, viewport 3/3, navigation 3/3, relationships 8/8, progress 2/2; strict production build passed. No remote search/dependency.
+- [ ] Browser interaction, IME, responsive dialog, focus, active filters/focus navigation, section scroll and real Asset source/lifecycle queries — Pending Verification.
+- [ ] 500/1k/2k realistic long-document performance and standalone Resource results/fuzzy matching — Pending Verification / not implemented.
+
+## R08.2 — Advanced filtering and presets
+- [x] Typed FilterState uses the R08.1 query qualifier vocabulary, shared structured predicates and OR-key definition. Different keys AND; `is`/`has` predicate values are independently ANDed; negations and unassigned priority are covered.
+- [x] Draft/apply separation, source-derived options, category/asset/current-version/license/reference fields, presets, own-field-excluding facets, unique match/context projection and focus-scope support are implemented.
+- [x] Active condition chips remove field groups; search offers structured-only filter conversion; first filter session restores expanded IDs, stages-only mode, selected node, active node, Inspector tab and saved viewport through existing camera controller hooks.
+- [x] Filter engine tests — 5/5 passed within `npm run test:search` (includes OR/AND, unassigned priority, facet counts, context, negative conditions, preset and Search ID parity).
+- [x] Full native tests: `node --experimental-strip-types --test tests/*.test.mjs` — 64/64 passed. Named suites: layout 14/14; viewport 3/3; navigation 3/3; relationships 8/8; progress 2/2. Strict production build passed; `git diff --check` passed.
+- [ ] Browser and responsive verification (desktop and narrow layouts), keyboard/IME/focus restoration, manual branch collapse, filtered MiniMap/edges, Focus/Explorer transitions, and search outside-filter UX — Pending Verification.
+- [ ] 500/1k/2k realistic filter/facet performance benchmark — Pending Verification. No lint script is defined.
+- [ ] Advanced R07 diagnostic filters (full obligations/review, technical QA, migration/maintenance, Favorites, reliable Ready/Waiting, milestone scope, explicit usage state), hidden-match counts and exact full-session restoration are not implemented. Current source has 15 `type: asset` nodes, with sparse structured Asset metadata; zero matches for absent fields are legitimate.

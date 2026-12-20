@@ -1,4 +1,5 @@
 import {
+  ChevronLeft,
   ChevronRight,
   CircleHelp,
   Maximize,
@@ -33,6 +34,10 @@ interface HeaderProps {
   onHelp: () => void;
 
   onRoadmapRoot: () => void;
+  canGoBack: boolean;
+  canGoForward: boolean;
+  onBack: () => void;
+  onForward: () => void;
 }
 
 export function Header({
@@ -45,6 +50,10 @@ export function Header({
   onFullscreen,
   onHelp,
   onRoadmapRoot,
+  canGoBack,
+  canGoForward,
+  onBack,
+  onForward,
 }: HeaderProps) {
   const modifierLabel = getPrimaryModifierLabel();
 
@@ -92,6 +101,12 @@ export function Header({
       </div>
 
       <div className="workspace-header-right">
+        <Hint label="Back in navigation history">
+          <Button size="icon" variant="ghost" className="workspace-icon-button" aria-label="Back in navigation history" disabled={!canGoBack} onClick={onBack}><ChevronLeft size={16} /></Button>
+        </Hint>
+        <Hint label="Forward in navigation history">
+          <Button size="icon" variant="ghost" className="workspace-icon-button" aria-label="Forward in navigation history" disabled={!canGoForward} onClick={onForward}><ChevronRight size={16} /></Button>
+        </Hint>
         <button
           type="button"
           className="workspace-search"

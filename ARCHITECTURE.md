@@ -21,6 +21,12 @@ Last reviewed: 2026-12-20. This describes the repository as it exists; items mar
 - `src/lib/asset-lifecycle.ts` holds pure usage, version, replacement-chain, migration, impact, maintenance-date and diagnostic selectors. Diagnostics do not mutate status/progress. Maintenance requires explicit dates.
 - `InspectorLifecycle` is the Asset-only Lifecycle tab; Related adds a limited potential-impact view. This is a foundation, not a complete R07.5 suite: full lifecycle dashboard, robust migration consistency diagnostics, browser testing and expanded fixtures remain outstanding.
 
+## R08.1 global search foundation
+- Existing Header/shortcut/Radix search dialog is retained; `src/lib/search-query.ts` provides NFKC normalization and quote-aware query parsing, while `src/lib/roadmap-search.ts` builds one explicit, field-labelled node document index at module load and scores exact ID/title before lower-weight metadata/context.
+- Search docs are derived from typed Roadmap/R07 fields; sensitive evidence and candidate-only source records are excluded. `assetIds`/detailed usages, family/version/lifecycle and actual production metadata reuse the current indexes. Asset Discovery's external platform composer is separate.
+- Structured filters and result target tabs are reusable for R08.2 and R08.3. Search result selection routes through existing `App.revealNode`; it expands ancestors and can select the relevant Inspector tab. Fine-grained section/record scroll targeting, cursor-aware completion, resource standalone results and view/history deep links remain unimplemented.
+- Search index and relationship-derived metadata are static and initialized outside render. No user query is transmitted or persisted.
+
 ## Current source map
 - `src/App.tsx`: workspace composition and top-level UI state: panel visibility, selection, active node, filters, expansion, focus, and preference hooks.
 - `src/components/layout/`: header, sidebar, status bar, keyboard shortcut dialog.
@@ -123,3 +129,9 @@ Last reviewed: 2026-12-20. This describes the repository as it exists; items mar
 - The status bar reports shared full-project task progress, indexed node/stage/milestone totals, layout Shown Nodes, selected ID and read-only status. It does not claim viewport or DOM counts.
 - Responsive CSS progressively hides lower-priority status fields and simplifies search/breadcrumbs at narrow widths. Real-device/browser sizing remains pending.
 - R04.3 audit: a basic Selected Path ancestor highlight exists. A Relationship Explorer, Explore from Here, depth controls and explorer exit restoration do not exist in the current source. R04.2 relationship types and iterative dependency-cycle diagnostics exist; no browser verification has been performed for those interactions.
+
+## R08.2 filter engine (partial implementation)
+- `src/lib/filter-engine.ts` provides a typed `FilterState` over R08.1 `SearchQualifier` keys, real source-derived option definitions, a preset registry, facets and a projection of unique matches plus structural ancestor context. `roadmap-search.ts` exports the actual common structured predicate; `convertSearchFilters` only accepts registered fields.
+- `RoadmapFilters.tsx` stages Draft edits; Apply commits. The Canvas retains the pre-filter expansion/selection/viewport snapshot in App for the session, shows field chips, and removes a whole field group on chip removal. Filter geometry uses existing `buildLayout`; filtered nodes remain real RoadmapItems. No canonical source data or global progress is mutated.
+- Scope is Master or the active Focus Branch. Relationship Explorer retains its own relation projection. Search remains global and can apply only structured conditions with no text terms and registered keys.
+- Current limitation: facets scan current in-memory items through shared predicates when rendered; performance at 500/1k/2k is unmeasured. Filter-session restoration is verified only in pure logic/TypeScript, not browser; exact viewport, focus transitions, every temporary expansion override and hidden-match counts remain incomplete.

@@ -2,7 +2,7 @@
 
 Production state remains source-owned, read-only roadmap data. Define each production task once as a real structural child of its Asset (`RoadmapItem.children`); phase groups contain only those stable task IDs. Task progress is computed from unique task leaves using the existing completion rule. Templates are guidance and never create Task records or count toward project progress. A production reference to a missing ID is shown as a configuration issue, not silently counted as completed.
 
-`src/lib/asset-production.ts` contains the current template registry, tool registry, selectors, metric validator and production brief formatter. Templates currently cover custom 3D model, external acquisition, material/texture, audio and generic fallback. These are references, not production records. The current source roadmap contains no Asset data, so examples below are typed authoring patterns and are deliberately not inserted in production data.
+`src/lib/asset-production.ts` contains the current template registry, tool registry, selectors, metric validator and production brief formatter. Templates currently cover custom 3D model, external acquisition, material/texture, audio and generic fallback. These are references, not production records. The current roadmap has 15 nodes typed `asset`, with production metadata present only on some records. Examples below are typed authoring patterns and are deliberately not inserted in production data.
 
 ## Model Asset with real task children and phases
 

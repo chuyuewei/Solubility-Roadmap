@@ -17,6 +17,7 @@ import { RoadmapEdge } from "@/components/roadmap/RoadmapEdge";
 import { CanvasControls } from "@/components/roadmap/CanvasControls";
 
 import { RoadmapFilters } from "@/components/roadmap/RoadmapFilters";
+import { FILTER_FIELD_BY_ID, clearFilterField } from "@/lib/filter-engine";
 
 import { buildLayout, decorateLayout, LAYOUT } from "@/lib/layout";
 import { getNodeDisplayMode, type NodeDisplayMode } from "@/lib/node-presentation";
@@ -304,6 +305,7 @@ export function RoadmapCanvas({
 
   onCurrentStage,
 }: RoadmapCanvasProps) {
+  const activeFilterGroups=[...new Map(filters.conditions.map(condition=>[condition.key,{key:condition.key,conditions:filters.conditions.filter(entry=>entry.key===condition.key)}])).values()];
   const {
     setCenter,
 
@@ -333,7 +335,7 @@ export function RoadmapCanvas({
   const contextMenuRef = useRef<HTMLDivElement | null>(null);
   const lastCssZoom = useRef<number>(projectConfig.roadmap.defaultZoom);
   const handleMove = useCallback((_: unknown, viewport: FlowViewport) => {
-    if (focusRoot) onViewportChange(viewport);
+    onViewportChange(viewport);
     if (!Number.isFinite(viewport.zoom) || Math.abs(viewport.zoom - lastCssZoom.current) < 0.01) return;
     lastCssZoom.current = viewport.zoom;
     document.querySelector<HTMLElement>(".slb-roadmap-canvas")?.style.setProperty("--semantic-text-scale", "1");
@@ -341,7 +343,7 @@ export function RoadmapCanvas({
   const handleMoveEnd = useCallback((_: unknown, viewport: FlowViewport) => {
     const next = getNodeDisplayMode(viewport.zoom, displayMode);
     setDisplayMode((current) => current === next ? current : next);
-    if (focusRoot) onViewportChange(viewport);
+    onViewportChange(viewport);
     controller.current.cancel();
   }, [displayMode, focusRoot, onViewportChange]);
   const requestCamera = useCallback((kind: ViewportRequestKind, operation: () => unknown) => {
@@ -681,13 +683,17 @@ export function RoadmapCanvas({
         open={filtersOpen}
         onOpenChange={onFiltersOpen}
         filters={filters}
+        scopeRootId={focusRoot?.id}
         onApply={onApplyFilters}
       />
 
       {filterResult.active && (
-        <div className="slb-filter-summary" role="status">
+        <div className="slb-filter-summary" role="status" aria-label="Active filters">
           <span className="slb-filter-summary-dot" />
-          {filterResult.count === 0 ? "No matching nodes" : `${filterResult.count} matching nodes`}
+          {activeFilterGroups.map(group=><span className="slb-active-filter-chip" key={group.key} title={`${FILTER_FIELD_BY_ID.get(group.key)?.label??group.key}: ${group.conditions.map(condition=>`${condition.negative?"NOT ":""}${condition.value}`).join(", ")}`}><button type="button" className="slb-active-filter-edit" onClick={()=>onFiltersOpen(true)} aria-label={`Edit ${FILTER_FIELD_BY_ID.get(group.key)?.label??group.key} filter`}>{FILTER_FIELD_BY_ID.get(group.key)?.label??group.key}: {group.conditions.map(condition=>`${condition.negative?"−":""}${condition.value}`).join(", ")}</button><button type="button" aria-label={`Remove ${FILTER_FIELD_BY_ID.get(group.key)?.label??group.key} filter`} onClick={() => onApplyFilters(clearFilterField(filters, group.key))}>×</button></span>)}
+          <strong>{filterResult.count} matches</strong><span>{filterResult.contextCount} context</span>
+          <button type="button" className="slb-filter-summary-clear" onClick={() => onApplyFilters({conditions:[]})}>Clear all</button>
+          {filterResult.count===0&&<span className="slb-filter-empty-state">No matching nodes. Edit filters or clear all to restore the roadmap.</span>}
         </div>
       )}
 

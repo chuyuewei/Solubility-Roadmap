@@ -1060,3 +1060,32 @@
     animation: none;
   }
 }
+.slb-search-suggestions,.slb-search-syntax{display:flex;gap:6px;flex-wrap:wrap;padding:8px 14px;border-bottom:1px solid var(--border)}.slb-search-suggestions button,.slb-search-syntax button{border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text-secondary);padding:5px 8px;font:inherit;cursor:pointer}.slb-search-syntax{align-items:center}.slb-search-syntax strong,.slb-search-syntax small{width:100%}.slb-search-syntax small{color:var(--text-muted)}.slb-search-category-count{margin-left:5px;color:var(--text-muted);font:11px var(--font-mono)}.slb-search-match-label{font-size:11px;color:var(--accent);margin-top:3px}.slb-search-query-error{padding:7px 14px;margin:0;color:var(--warning);font-size:12px}.slb-search-syntax-toggle{background:none;border:0;color:var(--text-muted);display:grid;place-items:center;cursor:pointer}
+
+/* R08.2 typed filter panel and active condition bar */
+.slb-filter-summary{pointer-events:auto;max-width:min(760px,calc(100% - 32px));flex-wrap:wrap;color:var(--text-secondary);background:var(--panel);box-shadow:0 8px 30px #0005}
+.slb-filter-summary strong{color:var(--text-primary);white-space:nowrap}
+.slb-active-filter-chip{display:inline-flex;align-items:center;gap:5px;max-width:190px;padding:2px 5px 2px 8px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text-secondary)}
+.slb-active-filter-chip>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slb-active-filter-chip button,.slb-filter-summary-clear{border:0;background:transparent;color:var(--text-muted);cursor:pointer;padding:1px 3px;font:inherit}
+.slb-active-filter-chip button:hover,.slb-filter-summary-clear:hover{color:var(--text-primary)}
+.slb-filter-empty-state{flex-basis:100%;color:var(--warning)}
+.slb-filter-field{margin-top:8px;border-top:1px solid var(--border);padding-top:8px}
+.slb-filter-field summary{display:flex;justify-content:space-between;cursor:pointer;color:var(--text-primary);font-size:12px}
+.slb-filter-field summary span{color:var(--text-muted);font-size:10px}
+.slb-filter-options{max-height:180px;overflow:auto;margin-top:6px;overscroll-behavior:contain}
+.slb-filter-option{display:flex;align-items:center;gap:8px;min-height:30px;padding:4px 6px;border-radius:5px;color:var(--text-secondary);font-size:11px;cursor:pointer}
+.slb-filter-option:hover{background:var(--surface)}
+.slb-filter-option input{accent-color:var(--accent);margin:0}
+.slb-filter-option span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slb-filter-option small{color:var(--text-muted);font:10px var(--font-mono)}
+.slb-filter-option-search{display:flex;align-items:center;gap:6px;margin-top:7px;padding:5px 7px;border:1px solid var(--border);border-radius:5px;color:var(--text-muted)}
+.slb-filter-option-search input{min-width:0;width:100%;border:0;outline:0;background:transparent;color:var(--text-primary);font:inherit}
+.slb-filter-empty{padding:8px;color:var(--text-muted);font-size:11px}
+.slb-filter-body{overscroll-behavior:contain}
+.slb-filter-footer{position:sticky;bottom:0;background:var(--panel)}
+@media(max-width:650px){.slb-filter-dialog{left:8px;right:8px;width:auto;max-height:92dvh}.slb-filter-summary{max-width:calc(100% - 24px)}}
+.slb-filter-option{display:flex;align-items:center;gap:8px}.slb-filter-option>label{display:flex;align-items:center;gap:8px;flex:1;min-width:0;cursor:pointer}.slb-filter-option>button{border:0;background:transparent;color:var(--text-muted);font-size:9px;cursor:pointer}.slb-filter-option>button[aria-pressed="true"]{color:var(--warning)}
+.slb-search-apply-filters{margin:8px 14px;padding:7px 10px;border:1px solid var(--border-strong);border-radius:6px;background:var(--accent-soft);color:var(--accent-strong);cursor:pointer;font:inherit;font-size:11px}.slb-search-apply-filters:hover{border-color:var(--accent)}
+.slb-filter-more-presets{margin-top:8px}.slb-filter-more-presets>summary{font-size:10px;color:var(--text-muted);cursor:pointer;padding:4px 0}.slb-filter-more-presets .slb-filter-chips{margin-top:5px}
+.slb-active-filter-chip .slb-active-filter-edit{max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:1px 0;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer}.slb-active-filter-chip .slb-active-filter-edit:hover{color:var(--text-primary)}
