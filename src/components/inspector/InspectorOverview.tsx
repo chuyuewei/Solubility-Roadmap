@@ -11,6 +11,7 @@ import {
 import { InspectorSection } from "@/components/inspector/InspectorShared";
 
 import type { RoadmapItem } from "@/types/roadmap";
+import { provenanceSummary } from "@/lib/asset-provenance";
 
 interface InspectorOverviewProps {
   item: RoadmapItem;
@@ -96,6 +97,8 @@ export function InspectorOverview({ item }: InspectorOverviewProps) {
           </div>
         </InspectorSection>
       ) : null}
+
+      {item.type === "asset" && item.asset?.provenance && (() => { const summary = provenanceSummary(item); return <InspectorSection title="Source & licensing" icon={PackageCheck}><div className="slb-ins-asset-grid"><div><span>Review</span><strong>{summary.status.replaceAll("_", " ")}</strong></div>{summary.adoptedSourceCount > 0 && <div><span>Adopted sources</span><strong>{summary.adoptedSourceCount}</strong></div>}{summary.issues.filter(issue => issue.severity !== "info").length > 0 && <div className="slb-ins-asset-note">{summary.issues.filter(issue => issue.severity !== "info").length} outstanding source or permission review issues. See Sources for recorded details.</div>}</div></InspectorSection>; })()}
 
       {item.objectives && item.objectives.length > 0 && (
         <InspectorSection

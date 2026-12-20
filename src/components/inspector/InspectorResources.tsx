@@ -3,12 +3,13 @@ import { BookOpen, ExternalLink, Globe, Search, Copy, ChevronDown } from "lucide
 import { InspectorEmpty, InspectorSection } from "@/components/inspector/InspectorShared";
 import type { RoadmapItem } from "@/types/roadmap";
 import { usePreference } from "@/hooks/usePreference";
+import { AssetProvenancePanel } from "@/components/inspector/AssetProvenancePanel";
 import { buildSearchAction, getKeywords, getSearchPlatform, normalizeKeyword, recommendPlatforms, SEARCH_PLATFORMS, type SearchIntent } from "@/lib/asset-discovery";
 
-interface InspectorResourcesProps { item: RoadmapItem }
+interface InspectorResourcesProps { item: RoadmapItem; onNavigate: (item: RoadmapItem) => void }
 function parseExternalUrl(value: string): URL | null { try { const url = new URL(value); return url.protocol === "https:" && !url.username && !url.password ? url : null; } catch { return null; } }
 
-export function InspectorResources({ item }: InspectorResourcesProps) {
+export function InspectorResources({ item, onNavigate }: InspectorResourcesProps) {
   const isAsset = item.type === "asset";
   const [intent, setIntent] = useState<SearchIntent>(item.type === "asset" ? "assets" : "tutorials");
   const recommendations = recommendPlatforms(item, intent);
@@ -35,7 +36,7 @@ export function InspectorResources({ item }: InspectorResourcesProps) {
   const hasContent = resources.length>0 || keywords.length>0 || assetSources.length>0;
 
   return <div className="slb-ins-content slb-discovery">
-    {assetSources.length>0 && <InspectorSection title="Recorded asset sources" icon={Globe} count={assetSources.length}><div className="slb-ins-resource-list">{assetSources.map((source,index)=>{const url=source.url?parseExternalUrl(source.url):null;return <div className="slb-ins-invalid-resource" key={`${source.externalId??source.name??"source"}-${index}`}><strong>{source.name??source.platform??"Source not specified"}</strong>{source.author&&<span>Author: {source.author}</span>}{source.externalId&&<span>External ID: {source.externalId}</span>}<span>License: {source.licenseName??"Not recorded"} · {source.licenseStatus??"unverified"}</span>{url&&<a href={url.href} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">Open source</a>}</div>})}</div></InspectorSection>}
+    {isAsset&&<AssetProvenancePanel item={item} onNavigate={onNavigate}/>}
     {isAsset && <InspectorSection title="Asset discovery" icon={Search}>
       <div className="slb-discovery-intents" role="group" aria-label="Discovery intent">{(["assets","references","tutorials"] as const).map(value=><button type="button" key={value} aria-pressed={intent===value} data-active={intent===value} onClick={()=>{setIntent(value);setSelectedModifiers([]);const next=recommendPlatforms(item,value)[0];if(next)setPlatformId(next.id)}}>{value[0].toUpperCase()+value.slice(1)}</button>)}</div>
       {intent==="references"&&<p className="slb-ins-caption">Visual reference only. Usage rights must be checked separately.</p>}
