@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildRelationshipIndex } from '../src/lib/relationship-index.ts';
+import { analyzeReadiness } from '../src/lib/readiness.ts';
 const item = (id, extra = {}) => ({ id, title: id, description: '', type: 'task', status: 'not_started', ...extra });
 
 test('normalizes required references to prerequisite → dependent and derives reverse lookups once', () => {
@@ -59,8 +60,9 @@ test('same endpoint pair may carry separate types and undirected integrations in
   assert.equal(index.outgoingById.get('partner').some(r => r.type === 'integration' && other('partner', r) === 'system'), true);
 });
 
-test('only unfinished required prerequisites derive Waiting; soft links and asset use are excluded', async () => {
-  const { deriveDependencyReadiness } = await import('../src/lib/relationship-index.ts');
-  assert.deepEqual(deriveDependencyReadiness(['done', 'todo'], id => id === 'done'), { state: 'waiting', waitingFor: ['todo'] });
-  assert.deepEqual(deriveDependencyReadiness([], () => false), { state: 'ready', waitingFor: [] });
+test('shared readiness selector distinguishes completed prerequisites and empty requirement sets', () => {
+  const result = analyzeReadiness([item('done', { status: 'completed' }), item('todo'), item('waiting', { dependencies: ['done', 'todo'] }), item('ready')]);
+  assert.equal(result.records.get('waiting').state, 'waiting');
+  assert.deepEqual(result.records.get('waiting').unresolvedIds, ['todo']);
+  assert.equal(result.records.get('ready').state, 'ready');
 });

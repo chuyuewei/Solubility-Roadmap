@@ -3,7 +3,8 @@ import { stages } from "@/data/roadmap";
 import { milestones } from "@/data/milestones";
 
 import type { RoadmapItem } from "@/types/roadmap";
-import { buildRelationshipIndex, deriveDependencyReadiness } from "@/lib/relationship-index";
+import { buildRelationshipIndex } from "@/lib/relationship-index";
+import { analyzeReadiness } from "@/lib/readiness";
 
 export const rootItem: RoadmapItem = {
   id: "ROOT",
@@ -60,6 +61,7 @@ function createMainSequence(): RoadmapItem[] {
 }
 
 export const mainSequence = createMainSequence();
+export const roadmapReadiness = analyzeReadiness(mainSequence);
 
 export interface RoadmapIndex {
   items: RoadmapItem[];
@@ -231,14 +233,9 @@ export function getAssetProductionTasks(assetId: string): RoadmapItem[] {
   return [...(roadmapIndex.byId.get(assetId)?.children ?? [])];
 }
 
-export function getDependencyReadiness(id: string): { state: "ready" | "waiting" | "unknown"; waitingFor: string[] } {
-  const item = getRoadmapItem(id);
-  if (!item) return { state: "unknown", waitingFor: [] };
-  const result = deriveDependencyReadiness(item.dependencies ?? [], (dependencyId) => {
-    const prerequisite = getRoadmapItem(dependencyId);
-    return dependencyId !== id && prerequisite?.status === "completed";
-  });
-  return result;
+export function getDependencyReadiness(id: string): { state: "ready" | "waiting" | "active" | "blocked" | "on_hold" | "completed" | "invalid" | "unknown"; waitingFor: string[] } {
+  const result = roadmapReadiness.records.get(id);
+  return result ? { state: result.state, waitingFor: result.unresolvedIds } : { state: "unknown", waitingFor: [] };
 }
 
 export function getAllExpandableIds(): Set<string> {

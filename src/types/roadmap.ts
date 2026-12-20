@@ -207,9 +207,15 @@ export interface RoadmapItem {
   notes?: string[];
 
   /**
-   * IDs of prerequisite nodes.
+   * IDs of prerequisite nodes. `dependencyScope: "descendants"` explicitly applies these hard gates to descendant work.
    */
   dependencies?: string[];
+
+  /** Required dependencies default to this node's own work only; descendants is an explicit inherited policy. */
+  dependencyScope?: "self" | "descendants";
+
+  /** Explicitly propagate this node's Blocked/On Hold authored state to its descendant work. */
+  executionPolicy?: "self" | "descendants";
 
   /** Optional softer prerequisite; never blocks readiness. */
   recommendedDependencies?: string[];

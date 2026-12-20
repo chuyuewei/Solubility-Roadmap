@@ -227,3 +227,17 @@ Status vocabulary: **Implemented** = code appears present; **Verified** = check 
 - [ ] Browser verification at requested viewport sizes, dialog focus/escape, canvas click/keyboard interactions, tab/scroll restoration, R08 navigation history, filter/focus invariance, and mobile overflow — Pending Verification; no browser executable/tool in this environment.
 - [ ] 100/500/1000/2000 progress analysis timing and cache/pan-zoom instrumentation — Pending Verification; no benchmark claimed.
 - [ ] Production Data status/scope approval authored by project owner — Not configured; no source facts inferred.
+
+## R09.2 readiness implementation checks (partial)
+- [x] Isolated tests cover authored/computed separation, seven mutually exclusive readiness states, required versus recommended/related/assets, repeated and ambiguous IDs, missing/self/unsupported targets, aggregate completion, direct versus immediate unlock versus downstream, diamonds/cycles, bounded dependency chain, explicit inheritance and ancestor On Hold, Search/Filter semantics, Brief output, and recommendation sorting.
+- [x] `npm run build`, readiness (12), progress-engine (11), search/filter (16), navigation-history (3), and asset-production (4) tests pass after current changes.
+- [ ] Still needs isolated coverage for invalid Active cross-states, blocked/hold unlock counterfactuals, aggregate extra acceptance gate, inheritance-generated cycles, multiple SCC evidence, milestone scope/out-of-scope references, and full formal asset Next Action/UI parity.
+- [ ] Verify no R08 search/filter regressions for computed readiness presets on actual roadmap and containers.
+- [ ] Run browser acceptance scenarios A–F, the full viewport/accessibility/keyboard matrix, and capture requested screenshots — Pending Verification; not performed.
+- [ ] Run 100/500/1000/2000 readiness graph benchmark including cycles, aggregation, shared dependencies and repeat-call/cache observations — Pending Verification; no performance claim.
+- [ ] Ensure Relationship Explorer integration only after a real Explorer implementation is available; current source audit found none.
+
+## R09.3 Project Health — partial verification
+- [x] Isolated preflight verifies duplicate IDs preserve both structural paths; malformed IDs/titles/status and child structure are diagnosable; health issue IDs/order are deterministic.
+- [x] Health adapter verifies current formal required-target errors and deterministic report formatting; provenance, lifecycle, production, and technical metric diagnostics are adapted from existing selectors.
+- [ ] Full per-category fixture matrix, exact in-Inspector tab/section/record navigation, issue history restoration, browser interaction, screenshots, and responsive/accessibility matrix remain pending.

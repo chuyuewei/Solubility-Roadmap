@@ -15,9 +15,11 @@ import type { RoadmapItem } from "@/types/roadmap";
 import { provenanceSummary } from "@/lib/asset-provenance";
 import { getMilestoneProgress } from "@/lib/milestone-progress";
 import { roadmapWorkAnalysis } from "@/lib/roadmap-progress";
+import { getRoadmapItem, roadmapReadiness } from "@/lib/roadmap-index";
 
 interface InspectorOverviewProps {
   item: RoadmapItem;
+  onNavigate?: (item: RoadmapItem) => void;
 }
 
 interface TextListProps {
@@ -42,7 +44,8 @@ function safeExternalUrl(value: string): string | null {
   try { const url = new URL(value); return url.protocol === "https:" || url.protocol === "http:" ? url.href : null; } catch { return null; }
 }
 
-export function InspectorOverview({ item }: InspectorOverviewProps) {
+export function InspectorOverview({ item, onNavigate }: InspectorOverviewProps) {
+  const readiness = roadmapReadiness.records.get(item.id);
   return (
     <div className="slb-ins-content">
       <InspectorSection title="Description" icon={FileText}>
@@ -50,6 +53,8 @@ export function InspectorOverview({ item }: InspectorOverviewProps) {
           {item.description}
         </p>
       </InspectorSection>
+
+      {readiness && <InspectorSection title="Development readiness" icon={ListChecks}><div className="slb-ins-asset-grid"><div><span>Authored status</span><strong>{readiness.authoredStatus.replaceAll("_", " ")}</strong></div><div><span>Computed readiness</span><strong>{readiness.state.replaceAll("_", " ")}</strong></div>{readiness.requiredIds.length>0&&<div><span>Required prerequisites satisfied</span><strong>{readiness.satisfiedIds.length} / {readiness.requiredIds.length}</strong></div>}{readiness.unresolvedIds.length>0&&<div><span>Waiting for</span>{readiness.unresolvedIds.map(id=>{const target=getRoadmapItem(id);return target&&onNavigate?<button type="button" key={id} className="slb-ins-inline-link" onClick={()=>onNavigate(target)}>{target.title} · {id}</button>:<strong key={id}>{target?.title??id}</strong>})}</div>}{readiness.invalidReasons.map((reason,index)=><div className="slb-ins-asset-note" key={`${index}:${reason}`}>{reason}</div>)}{readiness.isActive&&readiness.unresolvedIds.length>0&&<div className="slb-ins-asset-note">Active with unresolved prerequisites. Authored status is preserved.</div>}</div></InspectorSection>}
 
       {item.type === "milestone" && (() => { const scope = getMilestoneProgress(item, roadmapWorkAnalysis); return <InspectorSection title="Milestone status" icon={Flag}><div className="slb-ins-asset-grid"><div><span>Target game version</span><strong>{item.version ?? "Not configured"}</strong></div><div><span>Scope progress</span><strong>{!scope.configured ? "Scope not configured" : scope.summary.total ? `${scope.summary.completed} / ${scope.summary.total} unique tasks` : "No applicable tasks"}</strong></div><div><span>Approval</span><strong>{item.approvalState?.replaceAll("_", " ") ?? "Not assessed"}</strong></div>{scope.unresolvedIds.length > 0 && <div className="slb-ins-asset-note">{scope.unresolvedIds.length} unresolved scope reference(s); known work cannot certify the full scope.</div>}</div></InspectorSection>; })()}
 

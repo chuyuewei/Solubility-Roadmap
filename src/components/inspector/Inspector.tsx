@@ -619,7 +619,7 @@ export function Inspector({
       </div>
 
       <div ref={scrollRef} className="slb-ins-scroll">
-        {tab === "overview" && <InspectorOverview item={item} />}
+        {tab === "overview" && <InspectorOverview item={item} onNavigate={onNavigate} />}
 
         {tab === "tasks" && (item.type === "asset" ? <InspectorProduction key={item.id} item={item} onNavigate={onNavigate} /> : item.type === "milestone" ? <InspectorMilestoneScope key={item.id} item={item} onNavigate={onNavigate} /> : <InspectorTasks key={item.id} item={item} onNavigate={onNavigate} />)}
 
