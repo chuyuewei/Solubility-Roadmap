@@ -15,7 +15,7 @@ import { projectConfig } from "@/config/project";
 
 import { stages } from "@/data/roadmap";
 
-import { getProgress } from "@/lib/progress";
+import { getItemProgress, projectProgress } from "@/lib/roadmap-progress";
 
 import { getDependencyIds } from "@/lib/roadmap-index";
 
@@ -54,6 +54,8 @@ export interface NodeStatistics {
   total: number;
 
   percentage: number;
+
+  completionRatio: number | null;
 
   hasChildren: boolean;
 
@@ -242,16 +244,8 @@ export function getNodeStatistics(item: RoadmapItem): NodeStatistics {
   const isRoot = item.type === "root";
 
   const progress = isRoot
-    ? getProgress(stages)
-    : hasChildren
-      ? getProgress(children)
-      : {
-          total: 1,
-
-          completed: item.status === "completed" ? 1 : 0,
-
-          percentage: item.status === "completed" ? 100 : 0,
-        };
+    ? { total: projectProgress.total, completed: projectProgress.completed, percentage: projectProgress.percentage ?? 0, completionRatio: projectProgress.completionRatio }
+    : (() => { const summary = getItemProgress(item); return { total: summary.total, completed: summary.completed, percentage: summary.percentage ?? 0, completionRatio: summary.completionRatio }; })();
 
   const dependencyCount = getDependencyIds(item.id).length;
 
@@ -272,6 +266,8 @@ export function getNodeStatistics(item: RoadmapItem): NodeStatistics {
 
     percentage: progress.percentage,
 
+    completionRatio: progress.completionRatio,
+
     hasChildren,
 
     showProgress: isRoot || hasChildren,
@@ -279,10 +275,7 @@ export function getNodeStatistics(item: RoadmapItem): NodeStatistics {
     isCurrentStage:
       item.type === "stage" && item.id === projectConfig.currentStageId,
 
-    isComplete:
-      hasChildren || isRoot
-        ? progress.total > 0 && progress.completed === progress.total
-        : item.status === "completed",
+    isComplete: progress.total > 0 && progress.completed === progress.total,
   };
 
   statisticsCache.set(item, statistics);

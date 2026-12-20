@@ -6,7 +6,8 @@ import { stages } from "@/data/roadmap";
 
 import { milestones } from "@/data/milestones";
 
-import { getProgress } from "@/lib/progress";
+import { projectProgress } from "@/lib/roadmap-progress";
+import { formatProgressPercent } from "@/lib/progress";
 import { Hint } from "@/components/ui/tooltip";
 
 interface StatusBarProps {
@@ -17,7 +18,7 @@ interface StatusBarProps {
 }
 
 export function StatusBar({ visibleNodes, selectedId, focusActive = false }: StatusBarProps) {
-  const progress = getProgress(stages);
+  const progress = { ...projectProgress, percentage: formatProgressPercent(projectProgress.completionRatio,0) ?? "—" };
 
   return (
     <footer className="slb-status-bar">
@@ -32,9 +33,9 @@ export function StatusBar({ visibleNodes, selectedId, focusActive = false }: Sta
         <div className="slb-status-divider" />
 
         <Hint label="Unique leaf tasks completed across the full roadmap.">
-          <span className="slb-status-item slb-status-progress" tabIndex={0} aria-label={`${progress.percentage}% complete`}>
-            <span className="slb-ready-dot" data-complete={progress.percentage === 100} />
-            <span>{progress.percentage}% Complete</span>
+          <span className="slb-status-item slb-status-progress" tabIndex={0} aria-label={progress.total ? `${progress.completed} of ${progress.total} tracked tasks complete` : "No tracked tasks"}>
+            <span className="slb-ready-dot" data-complete={progress.total > 0 && progress.completed === progress.total} />
+            <span>{progress.total ? `${progress.percentage}% Complete` : "No tracked tasks"}</span>
           </span>
         </Hint>
 

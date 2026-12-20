@@ -217,3 +217,13 @@ Status vocabulary: **Implemented** = code appears present; **Verified** = check 
 - [ ] Browser and responsive verification (desktop and narrow layouts), keyboard/IME/focus restoration, manual branch collapse, filtered MiniMap/edges, Focus/Explorer transitions, and search outside-filter UX — Pending Verification.
 - [ ] 500/1k/2k realistic filter/facet performance benchmark — Pending Verification. No lint script is defined.
 - [ ] Advanced R07 diagnostic filters (full obligations/review, technical QA, migration/maintenance, Favorites, reliable Ready/Waiting, milestone scope, explicit usage state), hidden-match counts and exact full-session restoration are not implemented. Current source has 15 `type: asset` nodes, with sparse structured Asset metadata; zero matches for absent fields are legitimate.
+
+## R09.1 Progress & Milestones — implementation checks
+- [x] Progress Engine fixtures verify exact unique-task sets, status counts, parent aggregation and no percentage averaging.
+- [x] Shared-asset references do not multiply structural task scope; Milestone scope union deduplicates parent/task overlap and reports unresolved IDs.
+- [x] Recurring work is excluded from one-time progress; Operations-branch one-time work remains counted.
+- [x] Empty ranges, percent display boundaries, unknown statuses, parent inconsistency, duplicate IDs, cyclic objects and deep nesting have isolated tests.
+- [x] Project Overview uses existing Radix dialog and reports source-only Project/Stage/Milestone values; Milestone Scope uses same Inspector shell. Examples are typechecked and excluded from production data.
+- [ ] Browser verification at requested viewport sizes, dialog focus/escape, canvas click/keyboard interactions, tab/scroll restoration, R08 navigation history, filter/focus invariance, and mobile overflow — Pending Verification; no browser executable/tool in this environment.
+- [ ] 100/500/1000/2000 progress analysis timing and cache/pan-zoom instrumentation — Pending Verification; no benchmark claimed.
+- [ ] Production Data status/scope approval authored by project owner — Not configured; no source facts inferred.

@@ -131,3 +131,10 @@ Record material decisions with date, context, chosen direction, rationale and al
 - Decision: represent temporary filters as typed `{key,value,negative}` conditions using R08.1's qualifier keys and node predicate; categorical multi-values use OR, different keys use AND, independent `is:`/`has:` predicates remain AND.
 - Decision: preview/facet/projection are derived from source RoadmapItems and relationship indexes only. Preserve real ancestors as context without cloning/mutating nodes. Capture one pre-filter UI snapshot and do not replace it on subsequent Apply operations.
 - Consequence: incomplete R07 diagnostics remain unavailable as facets rather than guessed. Full restoration/camera/browser testing and large-data performance remain tracked as pending verification; no business-data persistence or additional runtime dependency.
+
+## D-008 — R09.1 unique deliverable semantics and explicit milestone scopes
+- Date: 2026-12-20
+- Decision: progress counts stable-ID terminal work items, not all Roadmap records. Legacy terminal Task nodes are deliverables; other terminal types require explicit `workKind`. Structural ownership defines project work; relationships never duplicate tasks.
+- Decision: recurring and informational work are explicit exclusions from one-time delivery. A milestone's existing `scopeIds` remain its only scope source. Default dynamic scope follows container descendants; fixed scope lists explicit terminal work IDs.
+- Decision: computed scope completion is independent from authored Roadmap Status and optional approval state. Missing scope/approval is never inferred as zero/complete/pending/approved business state.
+- Rationale: preserve current data compatibility, avoid double counting and keep source control authoritative. No formal milestone scopes or work classification changes were added to production roadmap data.

@@ -12,8 +12,9 @@ import { milestones } from "@/data/milestones";
 
 import { usePreference } from "@/hooks/usePreference";
 
-import { getProgress, statusLabels } from "@/lib/progress";
-import { getRoadmapItem } from "@/lib/roadmap-index";
+import { formatProgressPercent, getProgress, statusLabels } from "@/lib/progress";
+import { projectProgress } from "@/lib/roadmap-progress";
+import { milestoneProgressById } from "@/lib/roadmap-progress";
 
 import type { RoadmapItem } from "@/types/roadmap";
 
@@ -119,16 +120,16 @@ function StageLink({ stage, index, active, onSelect }: StageLinkProps) {
 
         {current && <span className="slb-current-indicator" title="Current development stage" aria-hidden="true" />}
 
-        {!current && !completed && progress.percentage > 0 && (
+        {!current && !completed && progress.completed > 0 && (
           <span className="slb-navigation-progress">
-            {progress.percentage}%
+{formatProgressPercent(progress.total ? progress.completed / progress.total : null,0)}%
           </span>
         )}
       </button>
       </TooltipTrigger>
       <TooltipContent side="right" className="slb-sidebar-detail-tooltip">
         <strong>{stage.title}</strong><span>Stage {number} · {statusLabels[stage.status]}{current ? " · Current development stage" : ""}</span>
-        {progress.total > 0 ? <><span>{progress.completed} / {progress.total} tasks · {progress.percentage}%</span><span className="slb-tooltip-progress"><i style={{ width: `${progress.percentage}%` }}/></span></> : <span>No tasks configured</span>}
+        {progress.total > 0 ? <><span>{progress.completed} / {progress.total} tasks · {formatProgressPercent(progress.completed / progress.total,0)}%</span><span className="slb-tooltip-progress"><i style={{ width: `${progress.total ? progress.completed / progress.total * 100 : 0}%` }}/></span></> : <span>No tasks configured</span>}
         {stage.version && <span>Target version <b>{stage.version}</b></span>}
         <small>Click to locate stage</small>
       </TooltipContent>
@@ -137,7 +138,7 @@ function StageLink({ stage, index, active, onSelect }: StageLinkProps) {
 }
 
 export function Sidebar({ active, onSelect, onRoadmapRoot, onProjectOverview, projectOverviewOpen }: SidebarProps) {
-  const progress = getProgress(stages);
+  const progress = { total: projectProgress.total, completed: projectProgress.completed, percentage: projectProgress.completionRatio === null ? 0 : Math.floor(projectProgress.completionRatio * 100) };
   const scrollRef = useRef<HTMLElement>(null);
   const currentStage = stages.find(stage => stage.id === projectConfig.currentStageId);
   useEffect(() => {
@@ -166,41 +167,16 @@ export function Sidebar({ active, onSelect, onRoadmapRoot, onProjectOverview, pr
           <span className="slb-stage-status-dot" />
 
           <span>Current stage</span>
-          <strong>{currentStage?.title ?? projectConfig.gameStatus}</strong>
+          <strong>{currentStage?.title ?? "Not configured"}</strong>
         </div>
 
         <div className="slb-progress-section">
           <div className="slb-progress-heading">
             <span>Overall progress</span>
-
-            <span className="slb-progress-value">{progress.percentage}%</span>
+            <span className="slb-progress-value">{progress.total ? `${formatProgressPercent(projectProgress.completionRatio,0)}%` : "—"}</span>
           </div>
-
-          <div
-            className="slb-progress-track"
-            role="progressbar"
-            aria-label="Development progress"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={progress.percentage}
-          >
-            <div
-              className="slb-progress-fill"
-              style={{
-                width: `${progress.percentage}%`,
-              }}
-            />
-          </div>
-
-          <div className="slb-progress-caption">
-            <span>{progress.completed}</span>
-
-            <span className="slb-progress-slash">/</span>
-
-            <span>{progress.total}</span>
-
-            <span>tasks completed</span>
-          </div>
+          {progress.total > 0 && <div className="slb-progress-track" role="progressbar" aria-label="Development deliverable progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={projectProgress.percentage ?? 0}><div className="slb-progress-fill" style={{ width: `${progress.total ? progress.completed / progress.total * 100 : 0}%` }} /></div>}
+          <div className="slb-progress-caption">{progress.total ? <><span>{progress.completed}</span><span className="slb-progress-slash">/</span><span>{progress.total}</span><span>tasks completed</span></> : <span>No tasks configured</span>}</div>
         </div>
       </div>
 
@@ -256,8 +232,7 @@ export function Sidebar({ active, onSelect, onRoadmapRoot, onProjectOverview, pr
         >
           {milestones.map((milestone) => {
             const completed = milestone.status === "completed";
-            const scopedItems = (milestone.scopeIds ?? []).map(id => getRoadmapItem(id)).filter((item): item is RoadmapItem => Boolean(item));
-            const scopeProgress = getProgress(scopedItems);
+            const scopeProgress = milestoneProgressById.get(milestone.id)!;
 
             return (
               <Tooltip key={milestone.id}>
@@ -284,7 +259,7 @@ export function Sidebar({ active, onSelect, onRoadmapRoot, onProjectOverview, pr
                   <strong>{milestone.title}</strong>
                   <span>{statusLabels[milestone.status]}</span>
                   {milestone.version && <span>Target version <b>{milestone.version}</b></span>}
-                  {milestone.scopeIds?.length ? (scopeProgress.total ? <><span>{scopeProgress.completed} / {scopeProgress.total} scope tasks · {scopeProgress.percentage}%</span><span className="slb-tooltip-progress"><i style={{ width: `${scopeProgress.percentage}%` }}/></span></> : <span>Configured scope has no task leaves</span>) : <span>Scope not configured</span>}
+                  {!scopeProgress.configured ? <span>Scope not configured</span> : scopeProgress.summary.total ? <><span>{scopeProgress.summary.completed} / {scopeProgress.summary.total} unique scope tasks · {formatProgressPercent(scopeProgress.summary.completionRatio,0)}%</span><span className="slb-tooltip-progress"><i style={{ width: `${scopeProgress.summary.percentage}%` }}/></span>{scopeProgress.unresolvedIds.length > 0 && <span>{scopeProgress.unresolvedIds.length} unresolved scope reference(s) · incomplete scope configuration</span>}</> : <span>Configured scope has no applicable tasks</span>}
                 </TooltipContent>
               </Tooltip>
             );

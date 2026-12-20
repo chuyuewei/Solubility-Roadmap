@@ -13,6 +13,7 @@ import {
 } from "@/components/inspector/InspectorShared";
 
 import { getNodeStatistics } from "@/lib/node-presentation";
+import { formatProgressPercent } from "@/lib/progress";
 
 import type { RoadmapItem } from "@/types/roadmap";
 
@@ -86,26 +87,7 @@ export function InspectorTasks({
   return (
     <div className="slb-ins-content">
       <div className="slb-ins-summary">
-        <div className="slb-ins-summary-heading">
-          <span>Task progress</span>
-
-          <strong>{statistics.percentage}%</strong>
-        </div>
-
-        <NodeProgress
-          completed={statistics.completed}
-          total={statistics.total}
-          percentage={statistics.percentage}
-          label="Task completion"
-          compact
-        />
-
-        <div className="slb-ins-summary-caption">
-          {statistics.completed}
-          {" of "}
-          {statistics.total}
-          {" tasks completed"}
-        </div>
+        {statistics.total > 0 ? <><div className="slb-ins-summary-heading"><span>Recursive task progress</span><strong>{formatProgressPercent(statistics.total ? statistics.completed / statistics.total : null,0)}%</strong></div><NodeProgress completed={statistics.completed} total={statistics.total} percentage={(statistics.completionRatio ?? 0) * 100} label="Task completion" compact/><div className="slb-ins-summary-caption">{statistics.completed} of {statistics.total} unique tasks completed</div></> : <div className="slb-ins-summary-caption">No tasks configured</div>}
       </div>
 
       <InspectorSection

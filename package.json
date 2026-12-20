@@ -12,6 +12,7 @@
     "test:navigation-history": "node --experimental-strip-types --test tests/navigation-history.test.mjs",
     "test:relationships": "node --experimental-strip-types --test tests/relationship-index.test.mjs",
     "test:progress": "node --experimental-strip-types --test tests/progress.test.mjs",
+    "test:progress-engine": "node --experimental-strip-types --experimental-loader ./tests/search-alias-loader.mjs --test tests/progress-engine.test.mjs",
     "test:search": "node --experimental-strip-types --experimental-loader ./tests/search-alias-loader.mjs --test tests/roadmap-search.test.mjs tests/roadmap-search.integration.mjs tests/filter-engine.integration.mjs",
     "preview": "vite preview"
   },

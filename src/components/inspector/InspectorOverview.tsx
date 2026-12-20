@@ -1,6 +1,7 @@
 import {
   CircleCheck,
   FileText,
+  Flag,
   PackageCheck,
   Info,
   ListChecks,
@@ -12,6 +13,8 @@ import { InspectorSection } from "@/components/inspector/InspectorShared";
 
 import type { RoadmapItem } from "@/types/roadmap";
 import { provenanceSummary } from "@/lib/asset-provenance";
+import { getMilestoneProgress } from "@/lib/milestone-progress";
+import { roadmapWorkAnalysis } from "@/lib/roadmap-progress";
 
 interface InspectorOverviewProps {
   item: RoadmapItem;
@@ -47,6 +50,8 @@ export function InspectorOverview({ item }: InspectorOverviewProps) {
           {item.description}
         </p>
       </InspectorSection>
+
+      {item.type === "milestone" && (() => { const scope = getMilestoneProgress(item, roadmapWorkAnalysis); return <InspectorSection title="Milestone status" icon={Flag}><div className="slb-ins-asset-grid"><div><span>Target game version</span><strong>{item.version ?? "Not configured"}</strong></div><div><span>Scope progress</span><strong>{!scope.configured ? "Scope not configured" : scope.summary.total ? `${scope.summary.completed} / ${scope.summary.total} unique tasks` : "No applicable tasks"}</strong></div><div><span>Approval</span><strong>{item.approvalState?.replaceAll("_", " ") ?? "Not assessed"}</strong></div>{scope.unresolvedIds.length > 0 && <div className="slb-ins-asset-note">{scope.unresolvedIds.length} unresolved scope reference(s); known work cannot certify the full scope.</div>}</div></InspectorSection>; })()}
 
       {item.asset && (
         <InspectorSection title="Asset profile" icon={PackageCheck}>
