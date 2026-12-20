@@ -18,6 +18,10 @@ export type RoadmapType =
 
 export type RoadmapPriority = "P0" | "P1" | "P2" | "P3";
 
+/** Explicit task accounting override. Legacy `task` leaves remain deliverables by default. */
+export type WorkKind = "deliverable" | "recurring" | "informational";
+export type MilestoneApprovalState = "not_assessed" | "pending_review" | "approved" | "rejected";
+
 export interface Resource {
   title: string;
 
@@ -160,6 +164,15 @@ export interface RoadmapItem {
   type: RoadmapType;
 
   status: RoadmapStatus;
+
+  /** Optional explicit workload semantics; unconfigured non-task leaves are not counted. */
+  workKind?: WorkKind;
+
+  /** Milestone only: explicit scope entries are dynamic structural targets by default. */
+  scopeMode?: "dynamic" | "fixed";
+
+  /** Author-maintained approval, independent from computed scope completion. */
+  approvalState?: MilestoneApprovalState;
 
   priority?: RoadmapPriority;
 

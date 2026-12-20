@@ -16,6 +16,7 @@ import { NodeProgress } from "@/components/nodes/NodeProgress";
 import { InspectorOverview } from "@/components/inspector/InspectorOverview";
 
 import { InspectorTasks } from "@/components/inspector/InspectorTasks";
+import { InspectorMilestoneScope } from "@/components/inspector/InspectorMilestoneScope";
 import { InspectorProduction } from "@/components/inspector/InspectorProduction";
 
 import { InspectorResources } from "@/components/inspector/InspectorResources";
@@ -38,6 +39,7 @@ import {
   getNodeTypeLabel,
   nodeTypePresentation,
 } from "@/lib/node-presentation";
+import { formatProgressPercent } from "@/lib/progress";
 
 import { getNodeDirectLink } from "@/hooks/useInspectorNavigation";
 
@@ -70,6 +72,7 @@ interface InspectorProps {
   initialTab?: InspectorTab;
   onTabChange?: (tab: InspectorTab) => void;
   searchTarget?: { nodeId: string; tab: InspectorTab; key: number } | null;
+  restoreScroll?: { key:number; nodeId:string; scrollTop:number } | null;
 }
 
 const DEFAULT_WIDTH = 416;
@@ -123,6 +126,7 @@ export function Inspector({
   initialTab = "overview",
   onTabChange,
   searchTarget,
+  restoreScroll,
 }: InspectorProps) {
   const [tab, setTab] = useState<InspectorTab>(initialTab);
   const tabByItemRef = useRef(new Map<string, InspectorTab>([[item.id, initialTab]]));
@@ -193,9 +197,9 @@ export function Inspector({
     {
       id: "tasks",
 
-      label: item.type === "asset" ? "Production" : "Tasks",
+      label: item.type === "asset" ? "Production" : item.type === "milestone" ? "Scope" : "Tasks",
 
-      count: taskCount,
+      count: item.type === "milestone" ? item.scopeIds?.length ?? 0 : taskCount,
     },
 
     {
@@ -237,10 +241,12 @@ export function Inspector({
   }, [item.id, item.type, tab, initialTab, onTabChange, searchTarget]);
 
   useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollTop = 0;
-    }
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
   }, [tab, item.id]);
+
+  useEffect(() => {
+    if(restoreScroll?.nodeId===item.id&&scrollRef.current){scrollRef.current.scrollTop=Math.max(0,restoreScroll.scrollTop);}
+  },[restoreScroll,item.id,tab]);
 
   useEffect(() => {
     function handleResize() {
@@ -560,7 +566,7 @@ export function Inspector({
           )}
         </div>
 
-        {statistics.showProgress && (
+        {statistics.showProgress && statistics.total > 0 && (
           <div className="slb-ins-header-progress">
             <div>
               <span>
@@ -570,18 +576,19 @@ export function Inspector({
                 {" tasks completed"}
               </span>
 
-              <strong>{statistics.percentage}%</strong>
+              <strong>{formatProgressPercent(statistics.total ? statistics.completed / statistics.total : null,0)}%</strong>
             </div>
 
             <NodeProgress
               completed={statistics.completed}
               total={statistics.total}
-              percentage={statistics.percentage}
+              percentage={(statistics.completionRatio ?? 0) * 100}
               label={`${item.title} progress`}
               color={presentation.color}
             />
           </div>
         )}
+        {statistics.showProgress && statistics.total === 0 && <span className="slb-ins-current">No tasks configured</span>}
       </div>
 
       <div
@@ -614,7 +621,7 @@ export function Inspector({
       <div ref={scrollRef} className="slb-ins-scroll">
         {tab === "overview" && <InspectorOverview item={item} />}
 
-        {tab === "tasks" && (item.type === "asset" ? <InspectorProduction key={item.id} item={item} onNavigate={onNavigate} /> : <InspectorTasks key={item.id} item={item} onNavigate={onNavigate} />)}
+        {tab === "tasks" && (item.type === "asset" ? <InspectorProduction key={item.id} item={item} onNavigate={onNavigate} /> : item.type === "milestone" ? <InspectorMilestoneScope key={item.id} item={item} onNavigate={onNavigate} /> : <InspectorTasks key={item.id} item={item} onNavigate={onNavigate} />)}
 
         {tab === "resources" && <InspectorResources key={item.id} item={item} onNavigate={onNavigate} />}
 

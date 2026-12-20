@@ -11,4 +11,6 @@ test('project progress counts unique task leaves and excludes assets, systems an
 test('empty stages and zero-completion work do not show invented completion', () => {
   assert.deepEqual(getProgress([node('empty-system', 'system')]), { total: 0, completed: 0, percentage: 0 });
   assert.deepEqual(getProgress([node('task', 'task')]), { total: 1, completed: 0, percentage: 0 });
+  const thirds = [node('a','task','completed'),node('b','task','completed'),node('c','task','completed'),node('d','task','not_started'),node('e','task','not_started'),node('f','task','not_started'),node('g','task','not_started')];
+  assert.equal(getProgress(thirds).percentage,43);
 });

@@ -18,8 +18,10 @@ import { NodeProgress } from "@/components/nodes/NodeProgress";
 import { NodeStatus } from "@/components/nodes/NodeStatus";
 import { projectConfig } from "@/config/project";
 import { getNodeStatistics, getNodeTypeLabel, nodeTypePresentation, type NodeDisplayMode } from "@/lib/node-presentation";
+import { formatProgressPercent } from "@/lib/progress";
 import type { RoadmapItem } from "@/types/roadmap";
 import { getUsedByIds } from "@/lib/roadmap-index";
+import { milestoneProgressById } from "@/lib/roadmap-progress";
 
 export const NodeDisplayModeContext = createContext<NodeDisplayMode>("detailed");
 
@@ -53,10 +55,12 @@ export function RoadmapNode({ data }: NodeProps<DiagramNode>) {
   const statistics = getNodeStatistics(item);
   const dependencies = statistics.dependencyCount;
   const isStage = item.type === "stage";
+  const showsTrackedProgress = isStage || ((item.type === "system" || item.type === "operations") && hasChildren) || (item.type === "asset" && statistics.total > 0);
   const isCurrent = isStage && item.id === projectConfig.currentStageId;
   const mode = displayMode;
   const directLabel = `${children.length} direct ${children.length === 1 ? "item" : "items"}`;
   const taskLabel = `${statistics.completed} / ${statistics.total} Tasks`;
+  const milestoneProgress = item.type === "milestone" ? milestoneProgressById.get(item.id) : undefined;
   const displayTitle = mode === "detailed" ? item.title : (item.shortTitle || item.title);
 
   return (
@@ -86,10 +90,10 @@ export function RoadmapNode({ data }: NodeProps<DiagramNode>) {
             </div>
           </div>
           <div className="root-meta">
-            <span className="root-overall"><span>Overall progress</span><strong>{statistics.percentage}%</strong></span>
+            <span className="root-overall"><span>Overall progress</span><strong>{statistics.total > 0 ? `${formatProgressPercent(statistics.completed / statistics.total,0)}%` : "—"}</strong></span>
             <span className="root-version">{projectConfig.gameVersion}</span>
           </div>
-          <NodeProgress completed={statistics.completed} total={statistics.total} percentage={statistics.percentage} label="Overall roadmap progress" compact />
+          {statistics.total > 0 && <NodeProgress completed={statistics.completed} total={statistics.total} percentage={(statistics.completionRatio ?? 0) * 100} label="Overall roadmap progress" compact />}
         </button>
       ) : (
         <>
@@ -105,16 +109,17 @@ export function RoadmapNode({ data }: NodeProps<DiagramNode>) {
 
             <span className="node-status-row">
               <NodeStatus status={item.status} />
-              {(isStage || (item.type === "system" && hasChildren)) && <span className="node-percentage">{statistics.percentage}%</span>}
+              {showsTrackedProgress && statistics.total > 0 && <span className="node-percentage">{formatProgressPercent(statistics.completed / statistics.total,0)}%</span>}
             </span>
 
-            {isStage || (item.type === "system" && hasChildren) ? (
-              <NodeProgress completed={statistics.completed} total={statistics.total} percentage={statistics.percentage} label={`${item.title} task progress`} />
+            {(showsTrackedProgress && statistics.total > 0) ? (
+              <NodeProgress completed={statistics.completed} total={statistics.total} percentage={(statistics.completionRatio ?? 0) * 100} label={`${item.title} task progress`} />
             ) : null}
+            {(isStage || (item.type === "system" && hasChildren)) && statistics.total === 0 && <span className="node-task-meta">No tasks configured</span>}
 
             {item.type === "asset" && (item.asset || item.resources?.length) && <span className="node-asset-meta">{item.asset?.category ? <span>{item.asset.category}</span> : null}{item.asset?.subcategory ? <span>{item.asset.subcategory}</span> : null}{item.asset?.acquisitionMethod ? <span>{item.asset.acquisitionMethod.replaceAll("_", " ")}</span> : item.asset?.acquisition?.length ? <span>{item.asset.acquisition.join(" / ")}</span> : null}{getUsedByIds(item.id).length > 0 ? <span>{getUsedByIds(item.id).length} references</span> : null}{item.resources?.length ? <span>{item.resources.length} Resources</span> : null}</span>}
             {item.type === "task" && (dependencies > 0 || Boolean(item.resources?.length)) && <span className="node-task-meta">{dependencies > 0 ? `${dependencies} Dependencies` : null}{dependencies > 0 && item.resources?.length ? " · " : null}{item.resources?.length ? `${item.resources.length} Resources` : null}</span>}
-            {item.type === "milestone" && <span className="node-scope">{hasChildren ? `${statistics.completed} / ${statistics.total} Scope Tasks` : "Scope not configured"}</span>}
+            {item.type === "milestone" && <span className="node-scope">{!milestoneProgress?.configured ? "Scope not configured" : milestoneProgress.summary.total ? `${milestoneProgress.summary.completed} / ${milestoneProgress.summary.total} Scope Tasks · ${formatProgressPercent(milestoneProgress.summary.completionRatio,0)}%${milestoneProgress.unresolvedIds.length ? ` · ${milestoneProgress.unresolvedIds.length} unresolved` : ""}` : milestoneProgress.unresolvedIds.length ? `Invalid scope · ${milestoneProgress.unresolvedIds.length} unresolved` : "No applicable scope tasks"}</span>}
             {displayMode === "detailed" && item.type === "system" && dependencies > 0 && <span className="node-dependency-count">{dependencies} Prerequisites</span>}
           </button>
 

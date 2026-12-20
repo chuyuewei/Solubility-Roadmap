@@ -74,6 +74,12 @@ interface FocusSnapshot {
   viewport: FlowViewport;
   previousExpanded: string[] | null;
 }
+interface WorkspaceNavigationSnapshot {
+  focusRootId:string|null; expanded:string[]; filters:RoadmapFilters; stagesOnly:boolean;
+  selectedId:string|null; inspectorTab:InspectorTab; active:string; viewport:FlowViewport;
+  previousExpanded:string[]|null; previousFilterView:FilterViewSnapshot|null;
+  focusHistory:FocusSnapshot[]; suspendedFocus:FocusSnapshot|null; inspectorScrollTop:number;
+}
 
 export default function App() {
   const [mobile, setMobile] = useState(() => window.matchMedia("(max-width: 900px)").matches);
@@ -147,6 +153,7 @@ export default function App() {
   const focusViewportRef = useRef<FlowViewport>({ x: 0, y: 0, zoom: projectConfig.roadmap.defaultZoom });
   const restoreSequence = useRef(0);
   const [restoreViewport, setRestoreViewport] = useState<{ key: number; viewport: FlowViewport } | null>(null);
+  const [restoreInspector, setRestoreInspector] = useState<{key:number;nodeId:string;scrollTop:number}|null>(null);
 
   const previousExpanded = useRef<Set<string> | null>(null);
   const previousFilterView = useRef<FilterViewSnapshot|null>(null);
@@ -232,6 +239,31 @@ export default function App() {
     setMobileSidebar(false);
     setSearchOpen(false);
   }, []);
+
+  const cloneFocusSnapshot = useCallback((snapshot: FocusSnapshot): FocusSnapshot => ({ ...snapshot, expanded:[...snapshot.expanded], previousExpanded:snapshot.previousExpanded?[...snapshot.previousExpanded]:null, viewport:{...snapshot.viewport} }), []);
+
+  const captureWorkspaceSnapshot = useCallback(():WorkspaceNavigationSnapshot => ({
+    focusRootId, expanded:[...expanded], filters, stagesOnly, selectedId:selected?.id??null,
+    inspectorTab, active, viewport:{...focusViewportRef.current},
+    previousExpanded:previousExpanded.current?[...previousExpanded.current]:null,
+    previousFilterView:previousFilterView.current?{...previousFilterView.current,expanded:[...previousFilterView.current.expanded],viewport:{...previousFilterView.current.viewport}}:null,
+    focusHistory:focusHistoryRef.current.map(cloneFocusSnapshot),
+    suspendedFocus:suspendedFocus?cloneFocusSnapshot(suspendedFocus):null,
+    inspectorScrollTop:document.querySelector<HTMLElement>(".slb-ins-scroll")?.scrollTop??0,
+  }),[focusRootId,expanded,filters,stagesOnly,selected,inspectorTab,active,cloneFocusSnapshot,suspendedFocus]);
+
+  const restoreWorkspaceSnapshot = useCallback((snapshot:WorkspaceNavigationSnapshot) => {
+    const validFocus=snapshot.focusRootId&&getRoadmapItem(snapshot.focusRootId)?snapshot.focusRootId:null;
+    setFocusRootId(validFocus);setExpanded(new Set(snapshot.expanded.filter(id=>getRoadmapItem(id))));setFilters(snapshot.filters);setStagesOnly(snapshot.stagesOnly);
+    setSelected(snapshot.selectedId?getRoadmapItem(snapshot.selectedId)??null:null);setActive(getRoadmapItem(snapshot.active)?snapshot.active:rootItem.id);setInspectorTab(snapshot.inspectorTab);
+    previousExpanded.current=snapshot.previousExpanded?new Set(snapshot.previousExpanded):null;
+    previousFilterView.current=snapshot.previousFilterView?{...snapshot.previousFilterView,expanded:[...snapshot.previousFilterView.expanded],viewport:{...snapshot.previousFilterView.viewport}}:null;
+    updateFocusHistory(snapshot.focusHistory.map(cloneFocusSnapshot));setSuspendedFocus(snapshot.suspendedFocus?cloneFocusSnapshot(snapshot.suspendedFocus):null);
+    focusViewportRef.current={...snapshot.viewport};restoreSequence.current+=1;setRestoreViewport({key:restoreSequence.current,viewport:{...snapshot.viewport}});
+    const restoreNode=snapshot.selectedId&&getRoadmapItem(snapshot.selectedId)?snapshot.selectedId:null;
+    if(restoreNode){restoreSequence.current+=1;setRestoreInspector({key:restoreSequence.current,nodeId:restoreNode,scrollTop:Math.max(0,snapshot.inspectorScrollTop)});}
+    setMobileSidebar(false);setSearchOpen(false);setOverviewOpen(false);setHelpOpen(false);setFiltersOpen(false);
+  },[cloneFocusSnapshot,updateFocusHistory]);
 
   const focusBranch = useCallback((item: RoadmapItem, viewport: FlowViewport) => {
     if (!item.children?.length) return;
@@ -335,12 +367,21 @@ export default function App() {
     [filterResult, requestFocus, focusRootId, captureFocusSnapshot],
   );
 
+  const handleNavigation = useCallback((item:RoadmapItem|null,snapshot?:WorkspaceNavigationSnapshot|null,target?:{nodeId:string;tab:InspectorTab}|null) => {
+    if(!item){setSelected(null);setSearchNavigationTarget(null);return;}
+    if(snapshot)restoreWorkspaceSnapshot(snapshot);else revealNode(item);
+    const selectedId=snapshot?.selectedId&&getRoadmapItem(snapshot.selectedId)?snapshot.selectedId:item.id;
+    const tab=snapshot?.inspectorTab??target?.tab??"overview";
+    setInspectorTab(tab);searchNavigationKey.current+=1;setSearchNavigationTarget({nodeId:selectedId,tab,key:searchNavigationKey.current});
+  },[restoreWorkspaceSnapshot,revealNode]);
+
   const {
     navigate: navigateToNode,
 
     record: recordNode,
 
     clear: clearNavigation,
+    updateTab: updateNavigationTab,
 
     goBack,
 
@@ -349,7 +390,7 @@ export default function App() {
     canGoBack,
 
     canGoForward,
-  } = useInspectorNavigation(revealNode);
+  } = useInspectorNavigation<WorkspaceNavigationSnapshot>(handleNavigation,captureWorkspaceSnapshot);
 
   const toggleSidebar = useCallback(() => {
     if (mobile) {
@@ -863,8 +904,9 @@ export default function App() {
                 canGoBack={canGoBack}
                 canGoForward={canGoForward}
                 initialTab={inspectorTab}
-                onTabChange={setInspectorTab}
+                onTabChange={(tab)=>{setInspectorTab(tab);updateNavigationTab(tab)}}
                 searchTarget={searchNavigationTarget}
+                restoreScroll={restoreInspector}
               />
             )}
           </main>
@@ -874,7 +916,7 @@ export default function App() {
           <RoadmapSearch
             open={searchOpen}
             onOpenChange={setSearchOpen}
-            onSelect={(item, targetTab) => { if (targetTab) { setInspectorTab(targetTab); setSearchNavigationTarget({nodeId:item.id,tab:targetTab,key:++searchNavigationKey.current}); } navigateToNode(item); }}
+            onSelect={(item, targetTab) => { navigateToNode(item,targetTab); }}
             onApplyFilters={(conditions) => { const next=convertSearchFilters(conditions); if(next)applyFilters(next); setSearchOpen(false); }}
             recentItems={recentItems}
             onClearRecent={clearRecent}
@@ -889,7 +931,7 @@ export default function App() {
           <ProjectOverview
             open={overviewOpen}
             onOpenChange={setOverviewOpen}
-            onSelect={navigateToNode}
+            onSelect={(item, tab) => { navigateToNode(item,tab); }}
           />
         </div>
       </ReactFlowProvider>

@@ -90,46 +90,30 @@ function createRoadmapIndex(): RoadmapIndex {
 
   const warnings: string[] = [];
 
-  function register(
-    item: RoadmapItem,
-    parentId: string | null,
-    sectionId: string,
-    depth: number,
-  ) {
-    if (!item.id.trim()) {
-      throw new Error(`[Roadmap] Node "${item.title}" has an empty ID.`);
-    }
-
-    if (byId.has(item.id)) {
-      throw new Error(`[Roadmap] Duplicate or cyclic node ID: ${item.id}`);
-    }
-
-    items.push(item);
-
-    byId.set(item.id, item);
-
-    sectionById.set(item.id, sectionId);
-
-    depthById.set(item.id, depth);
-
-    if (parentId) {
-      parentById.set(item.id, parentId);
-    }
-
-    if (item.children?.length) {
-      expandableIds.add(item.id);
-
-      for (const child of item.children) {
-        register(child, item.id, sectionId, depth + 1);
-      }
-    }
+  const seenObjects = new WeakSet<object>();
+  const activeObjects = new WeakSet<object>();
+  const stack: Array<{ item: RoadmapItem; parentId: string | null; sectionId: string; depth: number; exit?: boolean }> = [
+    ...[...mainSequence].reverse().map(item => ({ item, parentId: null, sectionId: item.id, depth: 0 })),
+    { item: rootItem, parentId: null, sectionId: rootItem.id, depth: 0 },
+  ];
+  while (stack.length) {
+    const frame = stack.pop()!;
+    const { item, parentId, sectionId, depth } = frame;
+    if (frame.exit) { activeObjects.delete(item); continue; }
+    if (activeObjects.has(item)) { warnings.push(`Structural cycle detected at ${item.id}.`); continue; }
+    if (seenObjects.has(item)) { warnings.push(`Repeated structural object reference ${item.id} was skipped.`); continue; }
+    seenObjects.add(item);
+    if (!item.id.trim()) { warnings.push(`[Roadmap] Node "${item.title}" has an empty ID.`); continue; }
+    if (byId.has(item.id)) { warnings.push(`[Roadmap] Duplicate node ID ${item.id}; first occurrence retained.`); continue; }
+    items.push(item); byId.set(item.id, item); sectionById.set(item.id, sectionId); depthById.set(item.id, depth);
+    if (parentId) parentById.set(item.id, parentId);
+    const children = item.children ?? [];
+    if (children.length) expandableIds.add(item.id);
+    activeObjects.add(item);
+    stack.push({ item, parentId: null, sectionId, depth, exit: true });
+    for (let index = children.length - 1; index >= 0; index--) stack.push({ item: children[index], parentId: item.id, sectionId, depth: depth + 1 });
   }
 
-  register(rootItem, null, rootItem.id, 0);
-
-  for (const item of mainSequence) {
-    register(item, null, item.id, 0);
-  }
 
   const relationships = buildRelationshipIndex(items);
   for (const relation of relationships.relationships) {

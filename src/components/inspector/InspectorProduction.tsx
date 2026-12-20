@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Check, ChevronDown, ChevronRight, ClipboardCopy, ExternalLink, Wrench, AlertTriangle } from "lucide-react";
 import type { RoadmapItem, ProductionPhase } from "@/types/roadmap";
 import { InspectorEmpty, InspectorItemLink, InspectorSection } from "@/components/inspector/InspectorShared";
+import { formatProgressPercent } from "@/lib/progress";
 import { formatProductionBrief, nextProductionAction, phaseProgress, productionSummary, resolveProductionTools, resolveWorkflow, validateMetric, WORKFLOW_TEMPLATES } from "@/lib/asset-production";
 import { roadmapIndex } from "@/lib/roadmap-index";
 import { provenanceSummary } from "@/lib/asset-provenance";
@@ -14,7 +15,7 @@ export function InspectorProduction({item,onNavigate}:{item:RoadmapItem;onNaviga
  if(!summary.configured&&!production)return <div className="slb-ins-content"><InspectorEmpty icon={Wrench} title="No production workflow configured" description="Production tasks and phase groupings are maintained in roadmap source data."/><button className="slb-prod-copy" type="button" onClick={()=>void copyBrief()}><ClipboardCopy size={14}/>Copy Production Brief</button>{feedback&&<p role="status">{feedback}</p>}</div>;
  const template=production?.workflowId?WORKFLOW_TEMPLATES.find(entry=>entry.id===production.workflowId):workflow;
  return <div className="slb-ins-content slb-production">
-  {summary.total>0&&<div className="slb-prod-summary"><div><span>Production task progress</span><strong>{summary.completed} / {summary.total} · {summary.percentage}%</strong></div><div className="slb-prod-progress"><span style={{width:`${summary.percentage}%`}}/></div></div>}
+  {summary.total>0&&<div className="slb-prod-summary"><div><span>Production task progress</span><strong>{summary.completed} / {summary.total} · {formatProgressPercent(summary.completed/summary.total,1)}%</strong></div><div className="slb-prod-progress" role="progressbar" aria-label="Asset production task completion" aria-valuemin={0} aria-valuemax={100} aria-valuenow={summary.total?summary.completed/summary.total*100:0}><span style={{width:`${summary.total?summary.completed/summary.total*100:0}%`}}/></div></div>}
   {template&&<p className="slb-prod-workflow"><span>Workflow</span><strong>{production?.workflowLabel??template.label}</strong>{!production?.workflowId&&<small>Suggested template · not instantiated as tasks</small>}</p>}
   {provenance.hasApplicableRecords&&provenance.issues.some(issue=>issue.severity!=="info")&&<p className="slb-prod-next-message">Pre-integration review required · {provenance.issues.filter(issue=>issue.severity!=="info").length} source/license issue(s) recorded. Review details in Sources.</p>}
   {next.primary?<div className="slb-prod-next"><span>NEXT ACTION</span><strong>{next.primary.title}</strong><small>{next.readyCount>1?`${next.readyCount} tasks ready · `:""}{next.primary.status==="in_progress"?"In progress":"Ready"}</small><button type="button" onClick={()=>onNavigate(next.primary!)}>Open task <ChevronRight size={13}/></button></div>:<p className="slb-prod-next-message">{next.complete?"Production tasks completed":next.waiting?"Waiting for required prerequisites":summary.total?"No actionable production tasks":"No production tasks configured."}</p>}
