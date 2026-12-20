@@ -3,12 +3,14 @@ import assert from 'node:assert/strict';
 import { resolveSemanticZoom } from '../src/lib/semantic-zoom.ts';
 import { clampZoom, ViewportController } from '../src/lib/viewport-controller.ts';
 
-test('semantic zoom has four requested levels and retains mode inside hysteresis bands', () => {
+test('semantic zoom has five requested levels and retains mode inside hysteresis bands', () => {
   assert.equal(resolveSemanticZoom(0.85), 'detailed');
   assert.equal(resolveSemanticZoom(0.65), 'compact');
   assert.equal(resolveSemanticZoom(0.40), 'overview');
   assert.equal(resolveSemanticZoom(0.26), 'overview');
+  assert.equal(resolveSemanticZoom(0.20), 'structure');
   assert.equal(resolveSemanticZoom(0.15), 'structure');
+  assert.equal(resolveSemanticZoom(0.10), 'map');
   assert.equal(resolveSemanticZoom(0.84, 'detailed'), 'detailed');
   assert.equal(resolveSemanticZoom(0.82, 'detailed'), 'compact');
   assert.equal(resolveSemanticZoom(0.54, 'compact'), 'compact');

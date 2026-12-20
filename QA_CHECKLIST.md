@@ -158,3 +158,18 @@ Status vocabulary: **Implemented** = code appears present; **Verified** = check 
 - [x] Expand button stops click propagation and uses its independent toggle callback.
 - [x] `npm run build`, layout regression tests (13/13), and `git diff --check` pass.
 - [ ] Browser click/expand reproduction, DOM `elementFromPoint`, computed style and Inspector behavior — Pending Manual Browser Verification (browser tooling unavailable here).
+
+## R04.2 — Relationship Engine
+- [x] Relationship normalization and reverse indexes: Verified by 4 focused node tests.
+- [x] Required-only cycle detection; integration cycles excluded: Verified in focused tests.
+- [x] Missing/self/duplicate relationship references retain diagnostics without throwing: Verified in focused tests.
+- [x] Required readiness derives Waiting without mutating authored status: implementation present; integration-level status tests pending.
+- [x] Selected/branch/all-visible canvas scopes and relationship switches implemented; hidden endpoints excluded by layout node IDs.
+- [x] Connections preference reset/default and local-storage wiring implemented.
+- [x] Inspector Related uses normalized index and supports navigation links.
+- [x] Compact focus root title receives more space; nested handles use lateral sides.
+- [x] Build and layout/viewport/navigation suites passed in workspace.
+- [ ] Browser acceptance at requested zooms, Release Preparation and other long titles — Pending Verification.
+- [ ] Browser test nested side ports, focus/filter/collapse relationship visibility and all Connections settings — Pending Verification.
+- [ ] Logic-edge collision/obstacle avoidance, shared-path consolidation, 10%-zoom density, edge hover tooltip — Not implemented / Pending.
+- [ ] Screenshot evidence — Not captured.

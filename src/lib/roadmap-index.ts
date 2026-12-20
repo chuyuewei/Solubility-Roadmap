@@ -3,6 +3,7 @@ import { stages } from "@/data/roadmap";
 import { milestones } from "@/data/milestones";
 
 import type { RoadmapItem } from "@/types/roadmap";
+import { buildRelationshipIndex, deriveDependencyReadiness } from "@/lib/relationship-index";
 
 export const rootItem: RoadmapItem = {
   id: "ROOT",
@@ -69,6 +70,7 @@ export interface RoadmapIndex {
   dependentsById: Map<string, string[]>;
   expandableIds: Set<string>;
   warnings: string[];
+  relationships: ReturnType<typeof buildRelationshipIndex>;
 }
 
 function createRoadmapIndex(): RoadmapIndex {
@@ -129,67 +131,19 @@ function createRoadmapIndex(): RoadmapIndex {
     register(item, null, item.id, 0);
   }
 
-  for (const item of items) {
-    const uniqueDependencies = new Set(item.dependencies ?? []);
-
-    for (const dependencyId of uniqueDependencies) {
-      if (!byId.has(dependencyId)) {
-        warnings.push(
-          `${item.id} references missing dependency ${dependencyId}.`,
-        );
-
-        continue;
-      }
-
-      if (dependencyId === item.id) {
-        warnings.push(`${item.id} cannot depend on itself.`);
-
-        continue;
-      }
-
-      const dependents = dependentsById.get(dependencyId) ?? [];
-
-      dependents.push(item.id);
-
-      dependentsById.set(dependencyId, dependents);
+  const relationships = buildRelationshipIndex(items);
+  for (const relation of relationships.relationships) {
+    if (relation.type === "required") {
+      const dependents = dependentsById.get(relation.source) ?? [];
+      dependents.push(relation.target);
+      dependentsById.set(relation.source, dependents);
     }
   }
-
-  /*
-   * Check for circular dependency chains.
-   * Dependency cycles should not affect tree rendering.
-   */
-  const visiting = new Set<string>();
-  const visited = new Set<string>();
-
-  function checkDependencyCycle(id: string) {
-    if (visiting.has(id)) {
-      warnings.push(`Circular dependency detected at ${id}.`);
-
-      return;
-    }
-
-    if (visited.has(id)) {
-      return;
-    }
-
-    visiting.add(id);
-
-    const item = byId.get(id);
-
-    for (const dependencyId of item?.dependencies ?? []) {
-      if (dependencyId !== id && byId.has(dependencyId)) {
-        checkDependencyCycle(dependencyId);
-      }
-    }
-
-    visiting.delete(id);
-    visited.add(id);
+  for (const issue of relationships.invalidReferences) {
+    if (issue.type === "required") warnings.push(issue.reason === "missing" ? `${issue.ownerId} references missing dependency ${issue.targetId}.` : `${issue.ownerId} has ${issue.reason} dependency ${issue.targetId}.`);
   }
+  for (const cycle of relationships.cycles) warnings.push(`Circular dependency detected: ${cycle.join(", ")}.`);
 
-  for (const item of items) {
-    checkDependencyCycle(item.id);
-  }
 
   if (!byId.has(projectConfig.currentStageId)) {
     warnings.push(
@@ -210,6 +164,7 @@ function createRoadmapIndex(): RoadmapIndex {
     dependentsById,
     expandableIds,
     warnings,
+    relationships,
   };
 }
 
@@ -252,18 +207,37 @@ export function getDependencyIds(id: string): string[] {
     return [];
   }
 
-  return [
-    ...new Set(
-      (item.dependencies ?? []).filter(
-        (dependencyId) =>
-          dependencyId !== id && roadmapIndex.byId.has(dependencyId),
-      ),
-    ),
-  ];
+  return [...new Set((roadmapIndex.relationships.incomingById.get(id) ?? []).filter((relation) => relation.type === "required").map((relation) => relation.source))];
 }
 
 export function getDependentIds(id: string): string[] {
   return roadmapIndex.dependentsById.get(id) ?? [];
+}
+
+export function getBusinessRelationsForNode(id: string) {
+  return [
+    ...(roadmapIndex.relationships.outgoingById.get(id) ?? []),
+    ...(roadmapIndex.relationships.incomingById.get(id) ?? []),
+  ].filter((relation, index, all) => all.findIndex((entry) => entry.id === relation.id) === index);
+}
+
+/** Derived readiness only; never mutates the manually authored RoadmapStatus. */
+export function getRecommendedDependencyIds(id: string): string[] {
+  return [...new Set((roadmapIndex.relationships.incomingById.get(id) ?? []).filter((relation) => relation.type === "recommended").map((relation) => relation.source))];
+}
+
+export function getUsedByIds(assetId: string): string[] {
+  return [...new Set((roadmapIndex.relationships.outgoingById.get(assetId) ?? []).filter((relation) => relation.type === "asset").map((relation) => relation.target))];
+}
+
+export function getDependencyReadiness(id: string): { state: "ready" | "waiting" | "unknown"; waitingFor: string[] } {
+  const item = getRoadmapItem(id);
+  if (!item) return { state: "unknown", waitingFor: [] };
+  const result = deriveDependencyReadiness(item.dependencies ?? [], (dependencyId) => {
+    const prerequisite = getRoadmapItem(dependencyId);
+    return dependencyId !== id && prerequisite?.status === "completed";
+  });
+  return result;
 }
 
 export function getAllExpandableIds(): Set<string> {

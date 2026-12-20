@@ -56,6 +56,7 @@ export function RoadmapNode({ data }: NodeProps<DiagramNode>) {
   const mode = displayMode;
   const directLabel = `${children.length} direct ${children.length === 1 ? "item" : "items"}`;
   const taskLabel = `${statistics.completed} / ${statistics.total} Tasks`;
+  const displayTitle = mode === "detailed" ? item.title : (item.shortTitle || item.title);
 
   return (
     <article
@@ -69,7 +70,10 @@ export function RoadmapNode({ data }: NodeProps<DiagramNode>) {
       title={`${item.title} · ${getNodeTypeLabel(item)} · ${item.status.replaceAll("_", " ")}`}
       style={{ "--node-accent": presentation.color } as CSSProperties}
     >
-      <Handle type="target" position={Position.Top} aria-label="Incoming roadmap connection" />
+      <Handle id="in-top" type="target" position={Position.Top} aria-label="Incoming main-spine connection" />
+      <Handle id="in-bottom" type="target" position={Position.Bottom} aria-label="Incoming relationship connection" />
+      <Handle id="in-left" type="target" position={Position.Left} aria-label="Incoming right-branch connection" />
+      <Handle id="in-right" type="target" position={Position.Right} aria-label="Incoming left-branch connection" />
 
       {isRoot ? (
         <button className="node-main nodrag nopan" type="button" aria-label="Open project roadmap details">
@@ -96,7 +100,7 @@ export function RoadmapNode({ data }: NodeProps<DiagramNode>) {
               {isCurrent && <span className="node-current">Current</span>}
             </span>
 
-            <span className="node-title" title={item.title}>{item.title}</span>
+            <span className="node-title" title={item.title}>{displayTitle}</span>
 
             <span className="node-status-row">
               <NodeStatus status={item.status} />
@@ -122,14 +126,17 @@ export function RoadmapNode({ data }: NodeProps<DiagramNode>) {
               title={`${expanded ? "Collapse" : "Expand"} ${directLabel}`}
               onClick={(event) => { event.stopPropagation(); toggle(item.id, { x: event.clientX, y: event.clientY }); }}
             >
-              <span className="node-expand-label"><span>{taskLabel}</span><span className="node-direct-count">{directLabel}</span></span>
+              <span className="node-expand-label"><span>{taskLabel}</span>{children.some((child) => (child.children?.length ?? 0) > 0 || child.type !== "task") && <span className="node-direct-count">{directLabel}</span>}</span>
               {expanded ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronRight size={14} aria-hidden="true" />}
             </button>
           )}
         </>
       )}
 
-      <Handle type="source" position={Position.Bottom} aria-label="Outgoing roadmap connection" />
+      <Handle id="out-top" type="source" position={Position.Top} aria-label="Outgoing relationship connection" />
+      <Handle id="out-bottom" type="source" position={Position.Bottom} aria-label="Outgoing main-spine connection" />
+      <Handle id="out-left" type="source" position={Position.Left} aria-label="Outgoing left-branch connection" />
+      <Handle id="out-right" type="source" position={Position.Right} aria-label="Outgoing right-branch connection" />
     </article>
   );
 }

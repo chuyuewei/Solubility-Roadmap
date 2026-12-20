@@ -20,6 +20,7 @@ import { RoadmapFilters } from "@/components/roadmap/RoadmapFilters";
 
 import { buildLayout, decorateLayout, LAYOUT } from "@/lib/layout";
 import { getNodeDisplayMode, type NodeDisplayMode } from "@/lib/node-presentation";
+import type { ConnectionSettings } from "@/lib/relationship-index";
 import { clampZoom, ViewportController, type FlowViewport, type ViewportRequestKind } from "@/lib/viewport-controller";
 
 import { getRoadmapItem, roadmapIndex } from "@/lib/roadmap-index";
@@ -66,7 +67,8 @@ interface RoadmapCanvasProps {
 
   minimap: boolean;
 
-  dependencies: boolean;
+  connectionSettings: ConnectionSettings;
+  onConnectionSettingsChange: (settings: ConnectionSettings | ((previous: ConnectionSettings) => ConnectionSettings)) => void;
 
   stagesOnly: boolean;
 
@@ -94,7 +96,6 @@ interface RoadmapCanvasProps {
 
   onMinimap: () => void;
 
-  onDependencies: () => void;
 
   onExpandAll: () => void;
 
@@ -254,9 +255,8 @@ export function RoadmapCanvas({
   grid,
 
   minimap,
-
-  dependencies,
-
+  connectionSettings,
+  onConnectionSettingsChange,
   stagesOnly,
 
   filters,
@@ -281,8 +281,6 @@ export function RoadmapCanvas({
   onGrid,
 
   onMinimap,
-
-  onDependencies,
 
   onExpandAll,
 
@@ -323,8 +321,7 @@ export function RoadmapCanvas({
     if (focusRoot) onViewportChange(viewport);
     if (!Number.isFinite(viewport.zoom) || Math.abs(viewport.zoom - lastCssZoom.current) < 0.01) return;
     lastCssZoom.current = viewport.zoom;
-    const scale = viewport.zoom >= 0.85 ? 1 : viewport.zoom >= 0.55 ? Math.min(1.3, 0.72 / viewport.zoom) : viewport.zoom >= 0.25 ? Math.min(3, 1 / (viewport.zoom * 1.45)) : Math.min(6, 1 / viewport.zoom);
-    document.querySelector<HTMLElement>(".slb-roadmap-canvas")?.style.setProperty("--semantic-text-scale", String(scale));
+    document.querySelector<HTMLElement>(".slb-roadmap-canvas")?.style.setProperty("--semantic-text-scale", "1");
   }, [focusRoot, onViewportChange]);
   const handleMoveEnd = useCallback((_: unknown, viewport: FlowViewport) => {
     const next = getNodeDisplayMode(viewport.zoom, displayMode);
@@ -413,7 +410,7 @@ export function RoadmapCanvas({
     return () => { window.removeEventListener("keydown", onKeyDown); window.removeEventListener("pointerdown", onPointerDown, true); };
   }, [contextMenu]);
 
-  const decorated = useMemo(() => decorateLayout(layout, active, dependencies, handleToggleWithAnchor), [layout, active, dependencies, handleToggleWithAnchor]);
+  const decorated = useMemo(() => decorateLayout(layout, active, connectionSettings, handleToggleWithAnchor, focusRoot), [layout, active, connectionSettings, handleToggleWithAnchor, focusRoot]);
   const animatedNodes = useAnimatedLayout(decorated.nodes);
 
   useEffect(() => {
@@ -619,13 +616,14 @@ export function RoadmapCanvas({
       <CanvasControls
         grid={grid}
         minimap={minimap}
-        dependencies={dependencies}
+        connectionSettings={connectionSettings}
+        onConnectionSettingsChange={onConnectionSettingsChange}
         stagesOnly={stagesOnly}
         expandedCount={expanded.size}
         expandableCount={expandableCount}
         onToggleGrid={onGrid}
         onToggleMinimap={onMinimap}
-        onToggleDependencies={onDependencies}
+
         onExpandAll={onExpandAll}
         onCollapseAll={onCollapseAll}
         onToggleStagesOnly={onStagesOnly}

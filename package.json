@@ -9,6 +9,7 @@
     "test:layout": "node --experimental-strip-types --test tests/layout-engine.test.mjs",
     "test:viewport": "node --experimental-strip-types --test tests/viewport-controller.test.mjs",
     "test:navigation": "node --experimental-strip-types --test tests/structural-navigation.test.mjs",
+    "test:relationships": "node --experimental-strip-types --test tests/relationship-index.test.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

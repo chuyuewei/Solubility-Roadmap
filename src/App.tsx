@@ -48,6 +48,7 @@ import {
 } from "@/lib/roadmap-filters";
 
 import type { RoadmapItem } from "@/types/roadmap";
+import { DEFAULT_CONNECTION_SETTINGS, type ConnectionSettings } from "@/lib/relationship-index";
 import { branchExpansion, collectExpandableIds, expansionAtDepth, expansionPresetFor, isWithinBranch, localProgress, type ExpansionPreset } from "@/lib/structural-navigation";
 import type { FlowViewport } from "@/lib/viewport-controller";
 
@@ -105,10 +106,9 @@ export default function App() {
     projectConfig.roadmap.showGrid,
   );
 
-  const [dependencies, setDependencies] = usePreference<boolean>(
-    "show-dependencies",
-
-    true,
+  const [connectionSettings, setConnectionSettings] = usePreference<ConnectionSettings>(
+    "connection-settings",
+    DEFAULT_CONNECTION_SETTINGS,
   );
 
   const [selected, setSelected] = useState<RoadmapItem | null>(null);
@@ -634,10 +634,6 @@ export default function App() {
     setMinimap((previous) => !previous);
   }, [setMinimap]);
 
-  const toggleDependencies = useCallback(() => {
-    setDependencies((previous) => !previous);
-  }, [setDependencies]);
-
   const focusRoot = focusRootId ? getRoadmapItem(focusRootId) ?? null : null;
   useEffect(() => {
     if (focusRootId && !focusRoot) {
@@ -825,7 +821,8 @@ export default function App() {
               focusKey={focus.key}
               grid={grid}
               minimap={minimap}
-              dependencies={dependencies}
+              connectionSettings={connectionSettings}
+              onConnectionSettingsChange={setConnectionSettings}
               stagesOnly={stagesOnly}
               filters={filters}
               filterResult={filterResult}
@@ -842,7 +839,6 @@ export default function App() {
               onInspect={inspectNode}
               onGrid={toggleGrid}
               onMinimap={toggleMinimap}
-              onDependencies={toggleDependencies}
               onExpandAll={expandAll}
               onCollapseAll={collapseAll}
               onStagesOnly={toggleStagesOnly}
